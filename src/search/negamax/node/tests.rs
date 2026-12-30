@@ -165,10 +165,7 @@ fn test_lmr_table_monotonic_in_move() {
         let row = &LMR_TABLE[d];
         for (m, pair) in row.windows(2).enumerate().skip(1) {
             let mn = m + 1;
-            assert!(
-                LMR_TABLE[d][m] <= LMR_TABLE[d][mn],
-                "LMR_TABLE[{d}][{m}] <= LMR_TABLE[{d}][{mn}]"
-            );
+            assert!(pair[0] <= pair[1], "LMR_TABLE[{d}][{m}] <= LMR_TABLE[{d}][{mn}]");
         }
     }
 }
