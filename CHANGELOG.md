@@ -16,12 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `src/uci/` — UCI protocol surface, engine state, options, bench
 - `docs/skills/` — agent playbooks (engine-core, search, uci, testing, release)
 - `Lingyun-1.md` — architecture specification (HM16-only executable contract plus archived LY-Net research notes)
-- CI: `cargo fmt --check`, `cargo clippy`, `cargo build`, `cargo test` on push/PR
+- CI: `cargo fmt --check`, workspace-wide clippy/build/test on push/PR
 - CI release: GitHub Release artifacts on tags
 
 ### Changed
 - Shipped evaluation is the single-pass HM16-H1536-PW-OB8 stable format; cascade early-exit, FiLM and learned triple-head paths are retired
 - Documentation now separates archived design notes from the implemented HM16 contract
+- CI gates now cover every workspace crate; legacy trainer binaries removed and workspace tests repaired after cascade retirement
 
 ### Deprecated
 - None yet
