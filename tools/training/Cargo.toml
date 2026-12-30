@@ -19,3 +19,4 @@ path = "src/main.rs"
 [dependencies]
 lingyun-training-core = { path = "../training_core" }
 merlin = { path = "../merlin" }
+lingyun = { path = "../.." }

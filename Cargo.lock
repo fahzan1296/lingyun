@@ -27,6 +27,7 @@ dependencies = [
 name = "lingyun-training"
 version = "1.0.0"
 dependencies = [
+ "lingyun",
  "lingyun-training-core",
  "merlin",
 ]

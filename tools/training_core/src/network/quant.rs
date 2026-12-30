@@ -109,11 +109,6 @@ impl QuantizedNetwork {
             model.w_s1[1][h][0] = w_eval_q;
         }
 
-        let b_cp_f = self.b_cp as f32 * self.scale_b_cp;
-        let b_wdl_f = (self.b_wdl[0] as f32 - self.b_wdl[2] as f32) * self.scale_b_wdl;
-        let b_eval_q = q_i32(b_cp_f + 0.25 * b_wdl_f, HEAD_SCALE * ACC_SCALE);
-        model.b_s1[0][0] = b_eval_q;
-
         let data = model.serialize();
         debug_assert_eq!(data.len(), LY_FILE_LEN);
         debug_assert_eq!(&data[0..3], &LY_MAGIC);
@@ -138,11 +133,6 @@ impl QuantizedNetwork {
 #[inline]
 fn q_i16(v: f32, scale: f32) -> i16 {
     (v * scale).round().clamp(i16::MIN as f32, i16::MAX as f32) as i16
-}
-
-#[inline]
-fn q_i32(v: f32, scale: f32) -> i32 {
-    (v * scale).round().clamp(i32::MIN as f32, i32::MAX as f32) as i32
 }
 
 /// Kuantisasi simetris ke int8: `scale = max_abs / 127`.

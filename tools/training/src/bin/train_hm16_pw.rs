@@ -126,7 +126,6 @@ impl Weights {
         }
         let mut m = LyModel::empty();
         m.hm16 = Some(hm);
-        m.screlu_ob8 = TRUE;
         m.loaded = TRUE;
         m
     }
