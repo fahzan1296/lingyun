@@ -62,7 +62,7 @@ The `.ly1` format supports two model variants, selected by header flags:
 
 ### 2.2 HM16-H1536-PW-OB8 (Extended) — `LY_FILE_LEN_HM16` (~36.03 MiB)
 
-The variant used by the actual model file (`lingyun-model.ly1`):
+Separate preview format, **not** used by the shipped `lingyun-model.ly1` (which loads as v0 legacy, ~4.94 MB, see §2.5). Routed through `compact.rs` when `LY_FLAG_HM16_PW` is set.
 
 | Property | Value |
 |---|---|
@@ -112,9 +112,8 @@ The variant used by the actual model file (`lingyun-model.ly1`):
 
 The loader (`decode::load_into`) tries formats in order:
 
-1. **Compact** — validates `LY_FILE_LEN` or `LY_FILE_LEN_KB4` with FNV-1a checksum
-2. **Extended (HM16)** — validates `LY_FILE_LEN_HM16` with FNV-1a checksum
-3. **v0 (legacy)** — 40-byte header, `i8`/`f32` blocks, FNV-1a checksum
+1. **Compact (v1)** — validates `LY_FILE_LEN` or `LY_FILE_LEN_KB4` with FNV-1a checksum; routes `LY_FLAG_HM16_PW` to the HM16 preview path.
+2. **v0 (legacy)** — 40-byte header, `i8`/`f32` blocks, FNV-1a checksum. This is the format used by `lingyun-model.ly1` (~4.94 MB).
 
 If no model is loaded, the engine falls back to PSQT-only evaluation.
 
@@ -235,10 +234,9 @@ Runtime dispatch based on CPU features:
 |---|---|---|
 | AVX-512 | 512-bit | VNNI, BW, F |
 | AVX2 | 256-bit | FMA, BMI |
-| NEON | 128-bit | ARM SIMD |
 | Scalar | N/A | Bit-identical fallback |
 
-All SIMD paths produce **bit-identical** results to the scalar reference.
+All SIMD paths produce **bit-identical** results to the scalar reference. NEON exists only as dead/unused code in `src/uci/simd` and is not part of the eval path.
 
 ---
 

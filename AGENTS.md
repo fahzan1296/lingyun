@@ -53,7 +53,9 @@ Follow `Lingyun-1.md`; do not add top-level directories outside this layout with
 - `clippy -D warnings` and `cargo fmt --check` are mandatory before any PR.
 - Code comments are written in Indonesian, keeping technical terms in English
   (bitboard, square, movegen, perft, castling, en passant). Identifiers, API names,
-  commit messages and repository docs stay in English.
+- File size: max 175 lines of code per source file (recommendation 150), not counting `#[cfg(test)]` test modules. Split files that exceed this.
+- Double verification: every change must be verified twice — once statically (clippy/build/test) and once behaviorally (run the affected test or command) — before claiming done.
+- Skills/plugins/MCP: use any installed skill, plugin, or local MCP server relevant to the task before writing ad-hoc code; never skip an available capability.
 
 ## Correctness Invariants
 
