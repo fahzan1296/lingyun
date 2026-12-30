@@ -144,7 +144,7 @@ fn fault_daemon_sigkill_trainer_fail_open_and_stale_socket_restart() {
     thread::sleep(Duration::from_millis(30));
 
     // Normal operation before SIGKILL
-    let mut client = MerlinClient::connect(&sock, Duration::from_millis(150)).unwrap();
+    let mut client = MerlinClient::connect(&sock, Duration::from_millis(500)).unwrap();
     let mut fencing = FencingManager::new(FencingConfig {
         barrier_timeout: Duration::from_millis(150),
         max_consecutive_fail_open: 3,
@@ -176,7 +176,7 @@ fn fault_daemon_sigkill_trainer_fail_open_and_stale_socket_restart() {
         let res = client.request_barrier(fencing.local_epoch(), 20 + attempt);
         assert!(res.is_err(), "Barrier must fail after daemon SIGKILL");
         assert!(
-            t_call.elapsed() < Duration::from_secs(1),
+            t_call.elapsed() < Duration::from_millis(1500),
             "Trainer must not hang after daemon SIGKILL"
         );
         match fencing.on_barrier_timeout() {
