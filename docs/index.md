@@ -12,64 +12,50 @@ title: Lingyun
 **UCI chess engine with LY-Net v1 NNUE evaluation**
 
 [![CI](https://github.com/fahzan1296/lingyun/actions/workflows/ci.yml/badge.svg)](https://github.com/fahzan1296/lingyun/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/fahzan1296/lingyun?color=B8965A)](https://github.com/fahzan1296/lingyun/releases)
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![Rust](https://img.shields.io/badge/rust-2024-orange.svg)](https://www.rust-lang.org/)
-[![crates.io](https://img.shields.io/crates/v/lingyun.svg)](https://crates.io/crates/lingyun)
+[![Release](https://img.shields.io/github/v/release/fahzan1296/lingyun?color=B8965A&style=flat-square)](https://github.com/fahzan1296/lingyun/releases)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg?style=flat-square)](https://opensource.org/licenses/Apache-2.0)
+[![Rust](https://img.shields.io/badge/rust-2024-orange.svg?style=flat-square)](https://www.rust-lang.org/)
+[![crates.io](https://img.shields.io/crates/v/lingyun.svg?style=flat-square)](https://crates.io/crates/lingyun)
+[![Lichess](https://img.shields.io/badge/Lichess-@LingyunChess-000000?style=flat-square&logo=lichess)](https://lichess.org/@/LingyunChess)
 
 </div>
 
 ---
 
-## Table of Contents
+## ✨ Features
 
-- [About the Project](#about-the-project)
-  - [Built With](#built-with)
-- [Getting Started](#getting-started)
-  - [Prerequisites](#prerequisites)
-  - [Installation](#installation)
-- [Usage](#usage)
-- [Contributing](#contributing)
-- [License](#license)
-- [Contact](#contact)
-- [Acknowledgments](#acknowledgments)
-
----
-
-## About the Project
-
-Lingyun is a UCI-compatible chess engine built from scratch in **Rust** (edition 2024, `std` only) with a custom neural network evaluation architecture — **LY-Net v1** (Threat-Aware Affine FiLM + Triple-Head Cascade).
-
-### Play on Lichess
-
-Challenge Lingyun on Lichess: [@LingyunChess](https://lichess.org/@/LingyunChess)
-
-### Why Lingyun?
-
-Most chess evaluation networks play too materialistically or respond slowly to sacrifices because the final score is dominated by linear piece-value summation. LY-Net v1 resolves this through:
-
-* **Two-Stage Cascade** — Fast early-exit for quiet positions, deep path for sharp/critical positions
-* **Continuous Threat Contextualization** — Single shared core modulated by board threat signals (Affine FiLM)
-* **Pairwise SCReLU** — Natural quadratic interaction between pieces without excessive layer depth
-* **Danger-Damped PSQT** — Material bias automatically dampened under king attack
-* **Triple-Head Output** — `eval`, `sharpness`, `uncertainty`
-* **Self-Correction** — Lingyun Reflex Loop + real-time adaptation
-
-### Built With
-
-* [Rust](https://www.rust-lang.org/) — Edition 2024, `std` only
-* [SIMD](https://doc.rust-lang.org/std/arch/) — AVX-512, AVX2, NEON, and scalar fallback
+| Feature | Description |
+|---|---|
+| **LY-Net v1 NNUE** | Custom neural network with two-stage cascade evaluation |
+| **Threat-Aware FiLM** | Dynamic modulation based on board danger signals |
+| **Pairwise SCReLU** | Natural quadratic interaction between pieces |
+| **Triple-Head Output** | `eval`, `sharpness`, `uncertainty` |
+| **Danger-Damped PSQT** | Material bias automatically dampened under king attack |
+| **Self-Correction** | Lingyun Reflex Loop + real-time adaptation |
+| **SIMD Optimized** | AVX-512, AVX2, NEON, and scalar fallback |
+| **UCI Protocol** | Full UCI support with options, bench, and pondering |
+| **Lichess Bot** | Play against Lingyun on Lichess |
 
 ---
 
-## Getting Started
+## 🏗️ Architecture
 
-### Prerequisites
+```
+core → nn → search → uci
+```
 
-* Rust stable (1.89+)
-* Git
+| Module | Role |
+|---|---|
+| `src/core/` | Board, bitboard, Zobrist, movegen, position, PSQT |
+| `src/nn/` | LY-Net v1 model, accumulator, threat extractor, SIMD |
+| `src/search/` | Negamax, quiescence, TT, pruning, time management |
+| `src/uci/` | UCI protocol, engine state, options, bench |
 
-### Installation
+---
+
+## 🚀 Quick Start
+
+### Build
 
 ```sh
 git clone https://github.com/fahzan1296/lingyun.git
@@ -77,7 +63,17 @@ cd lingyun
 cargo build --release
 ```
 
-The built binary is at `target/release/lingyun`.
+### Run (UCI)
+
+```sh
+cargo run --release --
+```
+
+### Benchmark
+
+```sh
+cargo run --release -- bench
+```
 
 ### Model
 
@@ -91,23 +87,13 @@ Without a model, the engine runs in UCI mode without NNUE evaluation.
 
 ---
 
-## Usage
+## 🎮 Play on Lichess
 
-### Run the Engine (UCI)
+Challenge Lingyun on Lichess: **[@LingyunChess](https://lichess.org/@/LingyunChess)**
 
-```sh
-cargo run --release --
-```
+---
 
-UCI commands: `uci`, `isready`, `ucinewgame`, `position`, `go`, `stop`, `setoption`, `quit`.
-
-### Benchmark
-
-```sh
-cargo run --release -- bench
-```
-
-### UCI Options
+## 📖 UCI Options
 
 | Option | Type | Default | Description |
 |---|---|---|---|
@@ -133,7 +119,21 @@ quit
 
 ---
 
-## Contributing
+## 📚 Documentation
+
+Full documentation is available at [fahzan1296.github.io/lingyun](https://fahzan1296.github.io/lingyun/).
+
+| Page | Content |
+|---|---|
+| [Installation](https://fahzan1296.github.io/lingyun/installation/) | Build from source, all platforms |
+| [UCI Reference](https://fahzan1296.github.io/lingyun/uci/) | UCI protocol and engine options |
+| [Model `.ly1`](https://fahzan1296.github.io/lingyun/model/) | Model format specification |
+| [Architecture](https://fahzan1296.github.io/lingyun/architecture/) | LY-Net v1 details |
+| [Contributing](https://fahzan1296.github.io/lingyun/contributing/) | Contribution guide |
+
+---
+
+## 🤝 Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for full details.
 
@@ -153,13 +153,13 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for full details.
 
 ---
 
-## License
+## 📄 License
 
 Distributed under the Apache-2.0 License. See [LICENSE](LICENSE) for more information.
 
 ---
 
-## Contact
+## 📬 Contact
 
 Fahzan Dewantara — [fahzandewantara323@gmail.com](mailto:fahzandewantara323@gmail.com)
 
@@ -169,8 +169,16 @@ Lichess Bot: [@LingyunChess](https://lichess.org/@/LingyunChess)
 
 ---
 
-## Acknowledgments
+## 🙏 Acknowledgments
 
 * [Stockfish](https://stockfishchess.org/) — NNUE evaluation inspiration
 * [Best-README-Template](https://github.com/othneildrew/Best-README-Template) — README structure
 * [Keep a Changelog](https://keepachangelog.com/) — Changelog format
+
+---
+
+<div align="center">
+
+**Lingyun 1 — LY-Net v1 · Apache-2.0 · [github.com/fahzan1296/lingyun](https://github.com/fahzan1296/lingyun)**
+
+</div>
