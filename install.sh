@@ -77,7 +77,11 @@ curl -fsSL "$CHECKSUM_URL" -o "$TMP_DIR/lingyun.$ARCHIVE_EXT.sha256" 2>/dev/null
 
 if [ -f "$TMP_DIR/lingyun.$ARCHIVE_EXT.sha256" ]; then
     EXPECTED=$(awk '{print $1}' "$TMP_DIR/lingyun.$ARCHIVE_EXT.sha256")
-    ACTUAL=$(sha256sum "$TMP_DIR/lingyun.$ARCHIVE_EXT" | awk '{print $1}')
+    if command -v sha256sum >/dev/null 2>&1; then
+        ACTUAL=$(sha256sum "$TMP_DIR/lingyun.$ARCHIVE_EXT" | awk '{print $1}')
+    else
+        ACTUAL=$(shasum -a 256 "$TMP_DIR/lingyun.$ARCHIVE_EXT" | awk '{print $1}')
+    fi
     if [ "$EXPECTED" != "$ACTUAL" ]; then
         echo "SHA-256 checksum mismatch!"
         echo "Expected: $EXPECTED"
