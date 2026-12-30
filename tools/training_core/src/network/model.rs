@@ -25,17 +25,17 @@ impl Default for NetworkConfig {
 #[derive(Debug, Clone)]
 pub struct Network {
     pub config: NetworkConfig,
-    /// Input -> hidden weights [hidden][FEATURE_COUNT]
+    /// Input -> hidden weights `[hidden][FEATURE_COUNT]`
     pub w1: Vec<f32>,
-    /// Hidden bias [hidden]
+    /// Hidden bias `[hidden]`
     pub b1: Vec<f32>,
-    /// Hidden -> WDL weights [3][hidden]
+    /// Hidden -> WDL weights `[3][hidden]`
     pub w_wdl: Vec<f32>,
-    /// WDL bias [3]
+    /// WDL bias `[3]`
     pub b_wdl: Vec<f32>,
-    /// Hidden -> CP weight [hidden]
+    /// Hidden -> CP weight `[hidden]`
     pub w_cp: Vec<f32>,
-    /// CP bias [1]
+    /// CP bias `[1]`
     pub b_cp: f32,
 }
 
@@ -84,7 +84,7 @@ impl Network {
 
     /// Forward pass: compute WDL logits and CP value from active features.
     ///
-    /// Returns (wdl_logits[3], cp_value)
+    /// Returns `(wdl_logits[3], cp_value)`
     pub fn forward(&self, active_features: &[usize]) -> ([f32; 3], f32) {
         let hidden = self.config.hidden;
 

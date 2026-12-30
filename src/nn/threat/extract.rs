@@ -9,7 +9,7 @@ use crate::core::position::movegen::attacks::{
 };
 use crate::core::types::types::*;
 
-/// Ekstrak vektor ancaman T[32] dari posisi, urutan kelompok sesuai Lingyun-1.md §2.2.
+/// Ekstrak vektor ancaman `T[32]` dari posisi, urutan kelompok sesuai Lingyun-1.md §2.2.
 #[inline]
 pub fn extract_threat_vec(pos: &Position) -> [i32x; T_DIM] {
     let mut t: [i32x; T_DIM] = [0; T_DIM];

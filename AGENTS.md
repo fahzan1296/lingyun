@@ -18,7 +18,8 @@ per-directory `AGENTS.md` files is the contract agents follow.
 | Bench | `cargo run --release -- bench` (once implemented) |
 
 CI runs `cargo fmt --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`,
-`cargo build --workspace`, `cargo test --workspace` on push/PR (`.github/workflows/ci.yml`).
+`cargo build --workspace`, `cargo test --workspace`, and rustdoc `-D warnings` checks on push/PR
+(`.github/workflows/ci.yml`).
 
 ## Repository Layout
 

@@ -1,10 +1,10 @@
 //! Disk-saving KMRCDS01 dataset spooler with Hugging Face auto-upload and FIFO disk cap.
 //!
 //! HF dataset layout (under `hf_path_prefix`, default `lichess_dataset`):
-//!   quiet/YYYY/MM/DD/lichess_<date>_<seq>.bin
-//!   quiet/YYYY/MM/DD/lichess_<date>_<seq>.manifest.json
-//!   hard/YYYY/MM/DD/lichess_hard_<date>_<seq>.jsonl
-//!   hard/YYYY/MM/DD/lichess_hard_<date>_<seq>.manifest.json
+//!   `quiet/YYYY/MM/DD/lichess_<date>_<seq>.bin`
+//!   `quiet/YYYY/MM/DD/lichess_<date>_<seq>.manifest.json`
+//!   `hard/YYYY/MM/DD/lichess_hard_<date>_<seq>.jsonl`
+//!   `hard/YYYY/MM/DD/lichess_hard_<date>_<seq>.manifest.json`
 //!   dataset_card.md
 
 use std::fs;

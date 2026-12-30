@@ -1,4 +1,4 @@
-//! Vektor sinyal ancaman papan T[32] (Lingyun-1.md §2.2).
+//! Vektor sinyal ancaman papan `T[32]` (Lingyun-1.md §2.2).
 //! Masker bitboard precomputed (O(1) `count_ones`) dan akses `unsafe` unchecked.
 
 mod extract;
