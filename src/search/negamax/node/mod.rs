@@ -245,3 +245,5 @@ pub(crate) fn move_to_front(list: &mut mv::MoveList, m: u16x) {
         }
     }
 }
+#[cfg(test)]
+mod tests;

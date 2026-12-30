@@ -1,5 +1,5 @@
 //! Evaluasi LY-Net v1: Stage-1 early-exit SIMD, Stage-2 Affine FiLM + Pairwise
-//! SCReLU + Triple-Head SIMD, EvalCache L2-resident, dan Danger-Damped PSQT (Lingyun-1.md §2.3–2.5).
+//! SCReLU + Triple-Head + Tactical Head SIMD, EvalCache L2-resident, dan Danger-Damped PSQT (Lingyun-1.md §2.3–2.5).
 
 mod stage1;
 mod stage2;
@@ -19,7 +19,7 @@ use crate::nn::threat::{extract_threat_vec, king_danger_pair};
 use stage1::{psqt_base_fallback, stage1_fast_inner};
 use stage2::stage2_deep_inner;
 
-/// Hasil evaluasi triple-head LY-Net v1.
+/// Hasil evaluasi LY-Net v1 dengan head tambahan taktis.
 #[derive(Clone, Copy, Debug)]
 pub struct EvalOut {
     /// Skor evaluasi (centipawn, relatif sisi yang bergerak).
@@ -28,6 +28,8 @@ pub struct EvalOut {
     pub sharpness: i32x,
     /// Ketidakpastian evaluasi statis sigma (0..128).
     pub uncertainty: i32x,
+    /// Skor peluang taktis (centipawn, positif = peluang taktis bagi siap yang bergerak).
+    pub tactical: i32x,
     /// Benar bila evaluasi berhenti di Stage-1 (atau fallback PSQT).
     pub early_exit: boolx,
 }
@@ -38,6 +40,7 @@ impl EvalOut {
             eval: 0,
             sharpness: 0,
             uncertainty: 0,
+            tactical: 0,
             early_exit: TRUE,
         }
     }
@@ -94,6 +97,7 @@ pub fn evaluate_cascade(
             eval: pos.score(),
             sharpness: 0,
             uncertainty: 0,
+            tactical: 0,
             early_exit: TRUE,
         };
     }
@@ -112,6 +116,7 @@ pub fn evaluate_cascade(
                 eval: pos.score(),
                 sharpness: 0,
                 uncertainty: 0,
+                tactical: 0,
                 early_exit: TRUE,
             };
         }
@@ -150,6 +155,7 @@ pub fn evaluate_cascade(
             eval: eval_cp.clamp(-SCORE_INF, SCORE_INF),
             sharpness,
             uncertainty,
+            tactical: 0,
             early_exit: TRUE,
         };
         finny.store_eval_cache(pos.key, out);
@@ -192,6 +198,7 @@ pub fn evaluate_cascade(
             eval: eval_nn.clamp(-SCORE_INF, SCORE_INF),
             sharpness: 0,
             uncertainty: 0,
+            tactical: 0,
             early_exit: TRUE,
         };
         finny.store_eval_cache(pos.key, out);
@@ -207,22 +214,23 @@ pub fn evaluate_cascade(
             eval: eval_nn.clamp(-SCORE_INF, SCORE_INF),
             sharpness: 0,
             uncertainty: 0,
+            tactical: 0,
             early_exit: TRUE,
         };
         finny.store_eval_cache(pos.key, out);
         return out;
     }
 
-    let (t_cached, damp, eval_fast, sharp_fast, sigma_fast) = if model.w_s1_t_mask == 0 {
+    let (t_cached, damp, eval_fast, sharp_fast, sigma_fast, tac_fast) = if model.w_s1_t_mask == 0 && model.w_s1_tactical_mask == 0 {
         let (ds, de) = king_danger_pair(pos);
         let damp = danger_damp_from_pair(ds, de);
-        let (ef, sf, uf) = stage1_fast_inner(model, ak_s, ak_n, psqt_cp, damp, None);
-        (None, damp, ef, sf, uf)
+        let (ef, sf, uf, tf) = stage1_fast_inner(model, ak_s, ak_n, psqt_cp, damp, None);
+        (None, damp, ef, sf, uf, tf)
     } else {
         let t = extract_threat_vec(pos);
         let damp = danger_damp_from_pair(t[16], t[17]);
-        let (ef, sf, uf) = stage1_fast_inner(model, ak_s, ak_n, psqt_cp, damp, Some(&t));
-        (Some(t), damp, ef, sf, uf)
+        let (ef, sf, uf, tf) = stage1_fast_inner(model, ak_s, ak_n, psqt_cp, damp, Some(&t));
+        (Some(t), damp, ef, sf, uf, tf)
     };
 
     let m_sigma = margin + sigma_fast;
@@ -231,19 +239,21 @@ pub fn evaluate_cascade(
             eval: eval_fast,
             sharpness: sharp_fast,
             uncertainty: sigma_fast,
+            tactical: tac_fast,
             early_exit: TRUE,
         };
         finny.store_eval_cache(pos.key, out);
         return out;
     }
 
-    let out = if model.w_film_mask[0] == 0 && model.w_film_mask[1] == 0 {
+    let mut out = if model.w_film_mask[0] == 0 && model.w_film_mask[1] == 0 {
         let count = pos.occupied.count_ones() as i32x;
         stage2_deep_inner(model, ak_s, ak_n, None, count, damp, psqt_cp)
     } else {
         let t = t_cached.unwrap_or_else(|| extract_threat_vec(pos));
         stage2_deep_inner(model, ak_s, ak_n, Some(&t), t[28] + t[29], damp, psqt_cp)
     };
+    out.tactical += tac_fast;
     finny.store_eval_cache(pos.key, out);
     out
 }

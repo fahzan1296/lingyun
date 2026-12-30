@@ -79,7 +79,7 @@ pub(super) fn stage2_deep_inner(
         phase_zone
     };
     let (w0, w1) = (1000 - phase_w, phase_w);
-    let (mut eval_y, mut sharp_y, mut sigma_y) = (0i32, 0i32, 0i32);
+    let (mut eval_y, mut sharp_y, mut sigma_y, mut tactical_y) = (0i32, 0i32, 0i32, 0i32);
     for j in 0..LY_L2 {
         // SAFETY: `j < LY_L2` (32), `z0 < 4`, `z1 < 4`.
         let lv = unsafe { *l2.get_unchecked(j) };
@@ -88,13 +88,17 @@ pub(super) fn stage2_deep_inner(
         }
         let h0 = unsafe { model.w_head.get_unchecked(j).get_unchecked(z0) };
         let h1 = unsafe { model.w_head.get_unchecked(j).get_unchecked(z1) };
+        let h0_t = unsafe { model.w_head_tactical.get_unchecked(j).get_unchecked(z0) };
+        let h1_t = unsafe { model.w_head_tactical.get_unchecked(j).get_unchecked(z1) };
         eval_y += lv * ((h0[0] as i32x * w0 + h1[0] as i32x * w1) / 1000);
         sharp_y += lv * ((h0[1] as i32x * w0 + h1[1] as i32x * w1) / 1000);
         sigma_y += lv * ((h0[2] as i32x * w0 + h1[2] as i32x * w1) / 1000);
+        tactical_y += lv * ((*h0_t as i32x * w0 + *h1_t as i32x * w1) / 1000);
     }
     eval_y += (model.b_head[z0][0] * w0 + model.b_head[z1][0] * w1) / 1000;
     sharp_y += (model.b_head[z0][1] * w0 + model.b_head[z1][1] * w1) / 1000;
     sigma_y += (model.b_head[z0][2] * w0 + model.b_head[z1][2] * w1) / 1000;
+    tactical_y += (model.b_head_tactical[z0] * w0 + model.b_head_tactical[z1] * w1) / 1000;
 
     let eval_head = if model.q_scaled { eval_y >> 12 } else { eval_y };
     let eval_total = eval_head + (psqt_cp * damp / 1000);
@@ -102,6 +106,7 @@ pub(super) fn stage2_deep_inner(
         eval: eval_total.clamp(-SCORE_INF, SCORE_INF),
         sharpness: sharp_y.clamp(0, 128),
         uncertainty: sigma_y.clamp(0, 128),
+        tactical: tactical_y.clamp(-SCORE_INF, SCORE_INF),
         early_exit: FALSE,
     }
 }

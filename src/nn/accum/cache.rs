@@ -4,7 +4,7 @@ use super::FinnyTable;
 use crate::core::types::types::*;
 use crate::nn::eval::EvalOut;
 
-/// Ukuran cache evaluasi statis per worker (pangkat 2; 16,384 x 16 byte = 256 KB, L2-friendly).
+/// Ukuran cache evaluasi statis per worker (pangkat 2; 16,384 x 32 byte = 512 KB, L2-friendly).
 pub(super) const EVAL_CACHE_SIZE: usizex = 16_384;
 const EVAL_CACHE_MASK: usizex = EVAL_CACHE_SIZE - 1;
 
@@ -13,7 +13,7 @@ const EVAL_CACHE_MASK: usizex = EVAL_CACHE_SIZE - 1;
 const CACHE_DEEP_BIT: i16x = 0x4000;
 const CACHE_VAL_MASK: i16x = 0x0FFF;
 
-/// Satu entri cache evaluasi statis 16 byte.
+/// Satu entri cache evaluasi statis 32 byte (termasuk head taktis).
 #[repr(C, align(16))]
 #[derive(Clone, Copy)]
 pub(super) struct EvalCacheEntry {
@@ -21,6 +21,8 @@ pub(super) struct EvalCacheEntry {
     eval: i32x,
     sharp: i16x,
     uncert: i16x,
+    /// Skor taktis (centipawn).
+    tactical: i32x,
 }
 
 impl EvalCacheEntry {
@@ -30,6 +32,7 @@ impl EvalCacheEntry {
             eval: 0,
             sharp: 0,
             uncert: 0,
+            tactical: 0,
         }
     }
 }
@@ -60,6 +63,7 @@ impl FinnyTable {
                 eval: e.eval,
                 sharpness: sharp,
                 uncertainty: uncert,
+                tactical: e.tactical,
                 early_exit: FALSE,
             });
         }
@@ -69,6 +73,7 @@ impl FinnyTable {
                 eval: e.eval,
                 sharpness: sharp,
                 uncertainty: uncert,
+                tactical: e.tactical,
                 early_exit: TRUE,
             });
         }
@@ -96,6 +101,7 @@ impl FinnyTable {
             eval: out.eval,
             sharp: sharp_packed,
             uncert: out.uncertainty as i16x,
+            tactical: out.tactical,
         };
     }
 }

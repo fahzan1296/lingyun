@@ -87,7 +87,7 @@ fn cascade_stage1_and_stage2_with_loaded_model() {
     // Verifikasi langsung stage1_fast & stage2_deep pada akumulator nol.
     let ak = [0i16; LY_H_K];
     let t = extract_threat_vec(&pos);
-    let (e1, _, _) = stage1_fast(&model, &ak, &ak, 0, &t);
+    let (e1, _, _, _) = stage1_fast(&model, &ak, &ak, 0, &t);
     assert_eq!(e1, 50);
     let o2 = stage2_deep(&model, &ak, &ak, &t, 0);
     assert_eq!(o2.eval, 80);
@@ -98,4 +98,62 @@ fn cascade_stage1_and_stage2_with_loaded_model() {
         assert!(mirror <= 1);
         assert!(kb < 12);
     }
+}
+#[test]
+fn krk_won_white_to_move() {
+    let mut pos = Position::new();
+    assert!(fen::parse(
+        &mut pos,
+        b"8/4k3/8/3R4/4K3/8/8/8 w - - 0 1",
+    ));
+    assert_eq!(pos.score(), 523, "KRK won harus 523 cp untuk putih");
+}
+
+#[test]
+fn krk_won_black_to_move() {
+    let mut pos = Position::new();
+    assert!(fen::parse(
+        &mut pos,
+        b"8/4k3/8/3R4/4K3/8/8/8 b - - 0 1",
+    ));
+    assert_eq!(pos.score(), -523, "KRK won harus -523 cp untuk hitam");
+}
+
+#[test]
+fn krk_won_rook_cutoff() {
+    let mut pos = Position::new();
+    assert!(fen::parse(
+        &mut pos,
+        b"8/8/4k3/8/3R4/4K3/8/8 w - - 0 1",
+    ));
+    assert_eq!(pos.score(), 512, "KRK rook cutoff harus 512 cp");
+}
+#[test]
+fn endgame_bare_kings_is_draw() {
+    let mut pos = Position::new();
+    assert!(fen::parse(
+        &mut pos,
+        b"8/8/4k3/8/8/4K3/8/8 w - - 0 1",
+    ));
+    assert_eq!(pos.score(), 0, "raja vs raja harus remi (0 cp)");
+}
+
+#[test]
+fn endgame_kpk_won_detected() {
+    let mut pos = Position::new();
+    assert!(fen::parse(
+        &mut pos,
+        b"8/8/4k3/3P4/4K3/8/8/8 w - - 0 1",
+    ));
+    assert_eq!(pos.score(), 103, "KPK won harus terdeteksi 103 cp");
+}
+
+#[test]
+fn endgame_kqk_won_detected() {
+    let mut pos = Position::new();
+    assert!(fen::parse(
+        &mut pos,
+        b"8/8/4k3/8/4Q3/4K3/8/8 w - - 0 1",
+    ));
+    assert_eq!(pos.score(), 976, "KQK won harus terdeteksi 976 cp");
 }

@@ -53,12 +53,11 @@ Most chess evaluation networks play too materialistically or respond slowly to s
 * **Pairwise SCReLU** — Natural quadratic interaction between pieces without excessive layer depth
 * **Danger-Damped PSQT** — Material bias automatically dampened under king attack
 * **Triple-Head Output** — `eval`, `sharpness`, `uncertainty`
-* **Self-Correction** — Lingyun Reflex Loop + real-time adaptation
 
 ### Built With
 
 * [Rust](https://www.rust-lang.org/) — Edition 2024, `std` only
-* [SIMD](https://doc.rust-lang.org/std/arch/) — AVX-512, AVX2, NEON, and scalar fallback
+* [SIMD](https://doc.rust-lang.org/std/arch/) — AVX-512, AVX2, and scalar fallback (NEON exists only as unused code, not in the eval path)
 
 ---
 
@@ -81,13 +80,13 @@ The built binary is at `target/release/lingyun`.
 
 ### Model
 
-The model file `lingyun-model.ly1` (~36 MiB) is distributed separately:
+The model file `lingyun-model.ly1` (~36.03 MiB, HM16-H1536-PW-OB8 stable format) is distributed separately:
 
 1. Download from [GitHub Releases][release-url] or [Hugging Face][hf-url]
 2. Place at `models/lingyun-1.ly1`, or
 3. Set `LINGYUN_MODEL=/path/to/lingyun-model.ly1`
 
-Without a model, the engine runs in UCI mode without NNUE evaluation.
+Without a model, the engine falls back to PSQT-only evaluation.
 
 ---
 

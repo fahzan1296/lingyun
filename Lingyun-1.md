@@ -60,9 +60,9 @@ The `.ly1` format supports two model variants, selected by header flags:
 | Quantization | i8 weights, i16 accumulator, f32 layers |
 | Checksum | FNV-1a 32-bit |
 
-### 2.2 HM16-H1536-PW-OB8 (Extended) — `LY_FILE_LEN_HM16` (~36.03 MiB)
+### 2.2 HM16-H1536-PW-OB8 (Stable) — `LY_FILE_LEN_HM16` (~36.03 MiB)
 
-Separate preview format, **not** used by the shipped `lingyun-model.ly1` (which loads as v0 legacy, ~4.94 MB, see §2.5). Routed through `compact.rs` when `LY_FLAG_HM16_PW` is set.
+Stable model format shipped with Lingyun 1. This is the format used by `lingyun-model.ly1`.
 
 | Property | Value |
 |---|---|
@@ -112,8 +112,9 @@ Separate preview format, **not** used by the shipped `lingyun-model.ly1` (which 
 
 The loader (`decode::load_into`) tries formats in order:
 
-1. **Compact (v1)** — validates `LY_FILE_LEN` or `LY_FILE_LEN_KB4` with FNV-1a checksum; routes `LY_FLAG_HM16_PW` to the HM16 preview path.
-2. **v0 (legacy)** — 40-byte header, `i8`/`f32` blocks, FNV-1a checksum. This is the format used by `lingyun-model.ly1` (~4.94 MB).
+1. **HM16 (stable)** — validates `LY_FILE_LEN_HM16` with FNV-1a checksum; loads into `Hm16Weights` with 16 king buckets, 1536 accumulator width, Pairwise ClippedReLU.
+2. **Compact (v1)** — validates `LY_FILE_LEN` or `LY_FILE_LEN_KB4` with FNV-1a checksum; standard 12 king buckets, 512 accumulator width.
+3. **v0 (legacy)** — 40-byte header, `i8`/`f32` blocks, FNV-1a checksum. Last-resort fallback.
 
 If no model is loaded, the engine falls back to PSQT-only evaluation.
 
@@ -164,7 +165,7 @@ A lightweight extractor reads 32 dimensions of tactical conditions directly from
 
 ### 3.3 Stage-1: Fast Early-Exit
 
-The fast path combines both accumulator perspectives with the threat vector $T[32]$ through a lightweight linear projection to produce three initial estimates: `eval_fast`, `sharp_fast`, and `sigma_fast`.
+The fast path combines both accumulator perspectives with the threat vector $T[32]$ through a lightweight linear projection to produce four initial estimates: `eval_fast`, `sharp_fast`, `sigma_fast`, and `tactical_fast`.
 
 Evaluation stops at Stage-1 (saving all deep layer computation) **only if**:
 
@@ -174,7 +175,7 @@ with adaptive uncertainty-based safety margin:
 
 $$M(\sigma) = M_{\text{base}} + k_\sigma \cdot \text{sigma\_fast}$$
 
-### 3.4 Stage-2: Full Affine FiLM + Pairwise SCReLU + Triple-Head
+### 3.4 Stage-2: Full Affine FiLM + Pairwise SCReLU + Triple-Head + Tactical Head
 
 Positions passing to Stage-2 are processed through the full non-linear interaction chain:
 
@@ -190,11 +191,12 @@ Positions passing to Stage-2 are processed through the full non-linear interacti
    - **L1** is **shared** across all game phases, receiving 100% of gradients from all training data. Zero-valued activations are skipped in small blocks for fast inference.
    - **L2** summarizes high-level spatial interactions before the output layer.
 
-4. **Triple-Head Output with Smooth Phase Zones (`32 → 3`):**
+4. **Quad-Head Output with Smooth Phase Zones (`32 → 4`):**
    The final layer has phase weight groups based on piece count (with smooth transitions at phase boundaries), producing:
    - **`eval`** — Win-draw-loss probability mapped to centipawn scale
    - **`sharpness`** — Position sharpness ($0$–$128$), indicating how narrow the error margin is
    - **`uncertainty` ($\sigma$)** — Static evaluation uncertainty estimate ($0$–$128$)
+   - **`tactical`** — Tactical opportunity score (centipawn, positive = tactical opportunity for side to move), computed from $T[32]$ via a lightweight linear projection in Stage-1 and/or the full non-linear L2 head in Stage-2
 
 ### 3.5 Danger-Damped PSQT
 
@@ -215,16 +217,16 @@ When the board is calm, the material anchor works fully. When intense king attac
 ### 4.1 Cascade Flow
 
 ```
-Position → Finny Table Refresh → Stage-1 (fast) → Early Exit? → Stage-2 (deep) → Triple-Head Output
+Position → Finny Table Refresh → Stage-1 (fast) → Early Exit? → Stage-2 (deep) → Quad-Head Output
                                     ↓ (if sharp_fast < threshold)
-                                    Early Exit (eval_fast, sharp_fast, sigma_fast)
+                                    Early Exit (eval_fast, sharp_fast, sigma_fast, tactical_fast)
 ```
 
 ### 4.2 EvalCache
 
 - **16K entries** L2-resident per worker
 - Keyed by position hash
-- Stores full `EvalOut` (eval, sharpness, uncertainty, early_exit flag)
+- Stores full `EvalOut` (eval, sharpness, uncertainty, tactical, early_exit flag)
 
 ### 4.3 SIMD Dispatch
 

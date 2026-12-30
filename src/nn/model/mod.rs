@@ -106,6 +106,14 @@ pub struct LyModel {
     pub b_s1: [[i32x; LY_OUT]; 2],
     /// Bobot Stage-1 dari vektor ancaman T (T_DIM x OUT).
     pub w_s1_t: [[i16x; LY_OUT]; LY_T_DIM],
+    /// Bobot linear Stage-1 dari vektor ancaman T ke head taktis (T_DIM).
+    pub w_s1_tactical: [i16x; LY_T_DIM],
+    /// Bitmask dimensi ancaman `ti` yang memiliki bobot `w_s1_tactical` non-nol.
+    pub w_s1_tactical_mask: u32x,
+    /// Bobot head taktis Stage-2 dari aktivasi L2 per zona fase (L2 x PHASE_ZONES).
+    pub w_head_tactical: [[i16x; LY_PHASE_ZONES]; LY_L2],
+    /// Bias head taktis Stage-2 per zona fase (PHASE_ZONES).
+    pub b_head_tactical: [i32x; LY_PHASE_ZONES],
     /// Matriks Affine FiLM gamma/beta (2 x T_DIM x H_K).
     pub w_film: [[[i16x; LY_H_K]; LY_T_DIM]; 2],
     /// Bias Affine FiLM (2 x T_DIM).
@@ -194,6 +202,8 @@ impl LyModel {
             w_s1_aux_nonzero: [FALSE; 2],
             b_film_sum: [0; 2],
             w_s1_t: [[0; LY_OUT]; LY_T_DIM],
+            w_s1_tactical: [0; LY_T_DIM],
+            w_s1_tactical_mask: 0,
             b_s1: [[0; LY_OUT]; 2],
             w_film: [[[0; LY_H_K]; LY_T_DIM]; 2],
             b_film: [[0; LY_T_DIM]; 2],
@@ -206,6 +216,8 @@ impl LyModel {
             b_l2: [0; LY_L2],
             w_head: [[[0; LY_OUT]; LY_PHASE_ZONES]; LY_L2],
             b_head: [[0; LY_OUT]; LY_PHASE_ZONES],
+            w_head_tactical: [[0; LY_PHASE_ZONES]; LY_L2],
+            b_head_tactical: [0; LY_PHASE_ZONES],
             q_scaled: FALSE,
             fast_screlu: FALSE,
             screlu_ob8: FALSE,

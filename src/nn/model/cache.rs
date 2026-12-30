@@ -37,6 +37,14 @@ impl LyModel {
             }
         }
         self.w_s1_t_mask = s1_t_mask;
+        let mut s1_tact_mask: u32x = 0;
+        for (ti, &w) in self.w_s1_tactical.iter().enumerate() {
+            if w != 0 {
+                s1_tact_mask |= 1u32 << ti;
+            }
+        }
+        self.w_s1_tactical_mask = s1_tact_mask;
+
 
         for b in 0..8 {
             for p in 0..2 {
