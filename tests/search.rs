@@ -65,3 +65,20 @@ fn search_is_deterministic_with_fixed_tt() {
     assert_eq!(r1.score, r2.score);
     assert_eq!(r1.nodes, r2.nodes);
 }
+
+#[test]
+fn search_honors_immediate_stop_before_any_move() {
+    let mut pos = Position::new();
+    assert!(fen::parse(
+        &mut pos,
+        b"r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 9"
+    ));
+    let mut limits = SearchLimits::new();
+    limits.depth_max = 64;
+    let table = Table::with_buckets(4096);
+    let mut stats = SearchStats::new();
+
+    let res = search(&mut pos, &limits, || true, &table, &mut stats);
+    assert_eq!(res.nodes, 0);
+    assert_ne!(res.best_move, 0);
+}
