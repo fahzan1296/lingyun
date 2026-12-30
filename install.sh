@@ -55,11 +55,25 @@ echo "Installing Lingyun $LATEST for $TARGET..."
 # Download archive
 DOWNLOAD_URL="https://github.com/$REPO/releases/download/$LATEST/lingyun-$TARGET.$ARCHIVE_EXT"
 TMP_DIR=$(mktemp -d)
-curl -sSL "$DOWNLOAD_URL" -o "$TMP_DIR/lingyun.$ARCHIVE_EXT"
+if ! curl -fsSL "$DOWNLOAD_URL" -o "$TMP_DIR/lingyun.$ARCHIVE_EXT"; then
+    echo "No prebuilt archive for $TARGET; building from source..."
+    if ! command -v cargo >/dev/null 2>&1; then
+        echo "Rust toolchain (cargo) is required for the source build."
+        rm -rf "$TMP_DIR"
+        exit 1
+    fi
+    git clone --depth 1 --branch "$LATEST" "https://github.com/$REPO.git" "$TMP_DIR/src"
+    (cd "$TMP_DIR/src" && cargo build --release)
+    mkdir -p "$INSTALL_DIR"
+    install -m 755 "$TMP_DIR/src/target/release/$BINARY_NAME" "$INSTALL_DIR/$BINARY_NAME"
+    rm -rf "$TMP_DIR"
+    echo "Lingyun built and installed to $INSTALL_DIR/$BINARY_NAME"
+    exit 0
+fi
 
 # Download and verify SHA-256 checksum
 CHECKSUM_URL="https://github.com/$REPO/releases/download/$LATEST/lingyun-$TARGET.$ARCHIVE_EXT.sha256"
-curl -sSL "$CHECKSUM_URL" -o "$TMP_DIR/lingyun.$ARCHIVE_EXT.sha256" 2>/dev/null || true
+curl -fsSL "$CHECKSUM_URL" -o "$TMP_DIR/lingyun.$ARCHIVE_EXT.sha256" 2>/dev/null || true
 
 if [ -f "$TMP_DIR/lingyun.$ARCHIVE_EXT.sha256" ]; then
     EXPECTED=$(awk '{print $1}' "$TMP_DIR/lingyun.$ARCHIVE_EXT.sha256")
