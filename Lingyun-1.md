@@ -1,166 +1,274 @@
-# Spesifikasi Arsitektur & Karakteristik Lingyun 1 (LY-Net v1)
+# Lingyun 1 Architecture Specification — LY-Net v1
 
-Dokumen ini merumuskan rancangan konseptual, karakteristik perilaku, arsitektur jaringan saraf, metodologi pelatihan efisien, serta mekanisme koreksi diri untuk mesin catur **Lingyun 1** berbasis arsitektur kustom **LY-Net v1**.
-
-Lingyun 1 dibangun dari nol sebagai entitas mandiri dengan empat pilar filosofis utama:
-1. **Karakter Taktis & Agresif yang Terukur:** Mampu melihat dan menilai kompensasi pengorbanan materi, serangan langsung ke raja, serta dinamika papan asimetris secara jernih—berani menyerang tanpa menjadi nekat.
-2. **Efisiensi Evaluasi Bertingkat:** Memisahkan beban komputasi antara posisi tenang dan posisi kritis secara adaptif agar kapasitas berpikir terkonsentrasi penuh pada variasi yang menentukan hasil pertandingan.
-3. **Efisiensi Pelatihan Berdensitas Tinggi:** Memaksimalkan informasi yang dipelajari dari setiap posisi latih sehingga jaringan mencapai pemahaman mendalam dengan kebutuhan data dan waktu pelatihan yang jauh lebih hemat.
-4. **Koreksi Diri Berkelanjutan (*Self-Correction*):** Mampu mendiagnosis akar kekalahan saat menghadapi lawan yang lebih kuat, menambal titik buta evaluasi secara terarah tanpa melupakan kekuatan dasarnya, sekaligus beradaptasi langsung selama pertandingan berlangsung.
-
-* **Nama Arsitektur:** LY-Net v1 (*Threat-Aware Affine FiLM + Triple-Head Cascade*)
-* **Format Model:** `.ly1`
-* **Identitas Magic:** `LY1`
+> **LY-Net v1** — *Threat-Aware Affine FiLM + Triple-Head Cascade*
+>
+> Format: `.ly1` · Magic: `LY1` · ~18.9M parameters · ~36 MiB
 
 ---
 
-## 1. Karakteristik & Filosofi Desain LY-Net v1
+## Table of Contents
 
-Banyak jaringan evaluasi catur modern cenderung bermain terlalu materialistis atau lambat merespons pengorbanan karena skor akhir terlalu didominasi oleh penjumlahan nilai bidak linear. Sebaliknya, jaringan yang terlalu besar sering kali boros data latih dan lambat saat menjelajahi pohon variasi dalam.
-
-**LY-Net v1** menyelesaikan pertentangan ini melalui lima karakteristik struktural:
-* **Evaluasi Dua Tahap (*Cascade*):** Posisi yang jelas di luar batas pencarian cukup dijawab oleh jalur cepat (*Stage-1*), sementara posisi tajam, kritis, atau penuh pengorbanan diteruskan ke jalur mendalam (*Stage-2*).
-* **Kontekstualisasi Ancaman Kontinu:** Alih-alih memecah jaringan menjadi banyak sub-model terpisah berdasarkan ambang materi (yang memecah data latih dan memicu lonjakan skor kaku), LY-Net v1 menggunakan satu jaringan inti bersama yang dimodulasi secara halus oleh sinyal ancaman papan (*Affine FiLM*).
-* **Interaksi Kuadratik Alami:** Melalui aktivasi berpasangan (*Pairwise SCReLU*), jaringan secara alami menangkap sinergi antar-bidak (misalnya kombinasi perwira aktif dengan perisai pion lawan yang rusak) tanpa memerlukan tumpukan lapisan yang terlalu dalam.
-* **Peredaman Bias Materi Saat Berbahaya:** Kontribusi skor materi dasar (*PSQT*) secara otomatis diredam ketika intensitas serangan raja meningkat, memberi ruang bagi jaringan non-linear untuk menilai kompensasi pengorbanan secara objektif.
-* **Keluaran Tiga Dimensi (*Triple-Head*):** Selain menilai siapa yang unggul (`eval`), jaringan juga mengukur seberapa tajam posisi tersebut (`sharpness`) dan seberapa besar ketidakpastian penilaiannya sendiri (`uncertainty`).
+1. [Design Philosophy](#1-design-philosophy)
+2. [Network Architecture](#2-network-architecture)
+3. [Model Format (`.ly1`)](#3-model-format-ly1)
+4. [Training Methodology](#4-training-methodology)
+5. [Self-Correction](#5-self-correction)
+6. [Search & Playing Style](#6-search--playing-style)
 
 ---
 
-## 2. Rincian Arsitektur Jaringan LY-Net v1
+## 1. Design Philosophy
 
-### 2.1 Representasi Papan & Akumulator Tunggal Relatif Raja
-Jaringan memandang papan dari dua perspektif (sisi yang melangkah dan lawan) melalui sepasang akumulator relatif terhadap posisi raja masing-masing:
-* **Ruang Fitur ($F = 768$):** Mengodekan seluruh kombinasi 12 jenis bidak pada 64 petak papan relatif terhadap letak raja.
-* **Pemetaan 12 Zona Raja (*King Bucket*, $KB = 12$):** Papan dicerminkan secara horizontal agar raja selalu berada di sisi kiri (lajur `a`–`d`). Pembagian 12 zona memfokuskan ketelitian tertinggi pada area pertahanan rokade:
-  * **Baris 1 (4 zona terpisah):** Membedakan secara presisi posisi raja pada petak `a1`, `b1`, `c1`, dan `d1` (rokade pendek, rokade panjang, maupun raja di sudut).
-  * **Baris 2 (4 zona terpisah):** Menangkap struktur pertahanan *fianchetto* dan pergerakan raja dini pada petak `a2`, `b2`, `c2`, dan `d2`.
-  * **Baris 3–4 (2 zona gabungan):** Membedakan area sayap (`a`–`b`) dan pusat (`c`–`d`).
-  * **Baris 5–8 (2 zona gabungan):** Area aktif dan fase *endgame* yang terbagi menjadi sayap (`a`–`b`) dan pusat (`c`–`d`).
-* **Lebar Akumulator ($H_K = 512$):** Menyediakan representasi ringkas namun padat per perspektif, diperbarui secara inkremental pada setiap langkah bidak.
-* **Penyegaran Selisih Berbasis Memori (*Finny Table* 48-Entri):** Ketika raja berpindah zona atau melintasi sumbu cermin (seperti saat rokade), jaringan tidak menghitung ulang seluruh papan dari nol, melainkan hanya menghitung selisih bidak yang berubah dibandingkan kondisi terakhir yang tersimpan pada pasangan `[perspektif][cermin][zona raja]`. Karakteristik ini menjaga hasil tetap identik 100% dengan perhitungan penuh namun memangkas beban kerja saat raja bergerak.
+Lingyun 1 is built from scratch as an independent entity with four core philosophical pillars:
 
-### 2.2 Vektor Sinyal Ancaman Papan ($T[32]$)
-Sebelum evaluasi utama dijalankan, sebuah ekstraktor ringan membaca 32 dimensi kondisi taktis langsung dari konfigurasi bidak di papan. Sinyal ini terbagi secara simetris untuk kedua pihak:
+| Pillar | Description |
+|---|---|
+| **Measured Tactical Aggression** | Evaluates material sacrifices, direct king attacks, and asymmetric dynamics clearly — bold without being reckless |
+| **Tiered Evaluation Efficiency** | Separates computational load between quiet and critical positions adaptively |
+| **High-Density Training Efficiency** | Maximizes information learned per training position |
+| **Continuous Self-Correction** | Diagnoses root causes of losses and patches blind spots without forgetting core strengths |
 
-| Kelompok Sinyal | Dimensi | Karakteristik yang Ditangkap |
-| :--- | :---: | :--- |
-| **Tekanan Zona Raja (*King-Ring*)** | 8 | Intensitas serangan Kuda, Gajah, Benteng, dan Menteri ke area sekitar raja lawan maupun raja sendiri. |
-| **Integritas Perisai Pion (*Pawn Shield*)** | 2 | Keutuhan struktur pion pelindung di depan masing-masing raja. |
-| **Lajur Terbuka Menuju Raja** | 2 | Keberadaan lajur terbuka dan semi-terbuka yang mengarah langsung ke koridor raja. |
-| **Petak Serang Aman & Mobilitas Zona Raja** | 2 | Jumlah petak aman di sekitar raja yang dapat digunakan untuk skak atau infiltrasi perwira. |
-| **Tekanan Taktis Langsung** | 2 | Deteksi paku (*pin*) absolut terhadap raja serta perwira bernilai tinggi yang terancam bidak lebih murah. |
-| **Skor Bahaya Raja Agregat** | 2 | Indeks gabungan non-linear antara jumlah penyerang unik dan tingkat kerusakan perisai pion. |
-| **Asimetri Rokade & Badai Pion** | 2 | Indikator rokade berlawanan arah (*opposite-side castling*) dan kedekatan gerak maju pion penyerang. |
-| **Ketimpangan Materi & Konteks Pengorbanan** | 4 | Deteksi defisit atau surplus perwira minor, kualitas (*exchange*), maupun menteri secara terpisah untuk memberi konteks pengorbanan. |
-| **Aktivitas Bidak & Pion Lulus** | 4 | Kehadiran pion lulus maju (baris 5–7) dan penetrasi perwira berat ke baris ke-7/8. |
-| **Fase & Ketegangan Papan** | 4 | Fase permainan non-pion, jumlah bidak aktif, tingkat ketegangan tangkapan (*tension*), serta keberadaan pasangan gajah. |
+### Five Structural Characteristics
 
-### 2.3 Jalur Tahap 1: *Threat-Aware Fast Early-Exit*
-Jalur cepat menggabungkan isi akumulator kedua perspektif bersama vektor ancaman $T[32]$ melalui proyeksi linear ringan untuk menghasilkan tiga estimasi awal: `eval_fast`, `sharp_fast`, dan `sigma_fast`.
+Modern chess evaluation networks tend to play too materialistically or respond slowly to sacrifices because the final score is dominated by linear piece-value summation. Conversely, overly large networks waste training data and slow down deep tree search.
 
-Evaluasi langsung berhenti di Tahap 1 (menghemat seluruh perhitungan lapisan dalam) **hanya apabila**:
+LY-Net v1 resolves this tension through five structural characteristics:
+
+1. **Two-Stage Cascade** — Quiet positions are answered by a fast path (Stage-1); sharp, critical, or sacrifice-heavy positions are forwarded to a deep path (Stage-2)
+2. **Continuous Threat Contextualization** — Instead of splitting into multiple sub-models by material thresholds (which fragments training data and causes score jumps), LY-Net v1 uses a single shared core network modulated smoothly by board threat signals (Affine FiLM)
+3. **Natural Quadratic Interaction** — Through Pairwise SCReLU activation, the network naturally captures piece synergy (e.g., active minor piece + damaged opponent pawn shield) without excessive layer depth
+4. **Danger-Damped Material Bias** — Base material score (PSQT) is automatically dampened when king attack intensity rises, giving non-linear evaluation room to assess sacrifice compensation objectively
+5. **Triple-Head Output** — Beyond evaluating who is winning (`eval`), the network measures position sharpness (`sharpness`) and its own evaluation uncertainty (`uncertainty`)
+
+---
+
+## 2. Network Architecture
+
+### 2.1 Board Representation & King-Relative Accumulator
+
+The network views the board from two perspectives (side to move and opponent) through a pair of accumulators relative to each king's position:
+
+| Component | Value | Description |
+|---|---|---|
+| Feature Space ($F$) | 768 | Encodes all 12 piece types × 64 squares relative to king position |
+| King Buckets ($KB$) | 12 | Board mirrored horizontally so king is always on the left (files `a`–`d`) |
+| Accumulator Width ($H_K$) | 512 | Compact yet dense representation per perspective, updated incrementally |
+| Finny Table | 48 entries | Memory-based delta refresh when king changes zone or crosses mirror axis |
+
+**King Bucket Mapping (12 zones):**
+
+| Rows | Zones | Description |
+|---|---|---|
+| Row 1 | 4 separate | Precise king position: `a1`, `b1`, `c1`, `d1` (short/long castling, corner) |
+| Row 2 | 4 separate | Fianchetto defense and early king movement: `a2`, `b2`, `c2`, `d2` |
+| Rows 3–4 | 2 combined | Wing (`a`–`b`) vs center (`c`–`d`) |
+| Rows 5–8 | 2 combined | Active area and endgame: wing (`a`–`b`) vs center (`c`–`d`) |
+
+**Finny Table Refresh:** When the king changes zone or crosses the mirror axis (e.g., during castling), the network does not recompute the entire board from scratch. Instead, it computes only the piece deltas compared to the last stored state for the `[perspective][mirror][king zone]` pair. This guarantees 100% identical results to full computation while cutting workload when the king moves.
+
+### 2.2 Threat Signal Vector ($T[32]$)
+
+Before main evaluation, a lightweight extractor reads 32 dimensions of tactical conditions directly from the board configuration. Signals are symmetric for both sides:
+
+| Signal Group | Dims | What It Captures |
+|---|---|---|
+| King-Ring Pressure | 8 | Attack intensity from Knight, Bishop, Rook, Queen on king area (both sides) |
+| Pawn Shield Integrity | 2 | Completeness of pawn shield in front of each king |
+| Open Files to King | 2 | Open and semi-open files directed at king corridor |
+| Safe Attack Squares & King Mobility | 2 | Safe squares around king for checks or piece infiltration |
+| Direct Tactical Pressure | 2 | Absolute pins on king and high-value pieces threatened by cheaper pieces |
+| Aggregate King Danger Score | 2 | Non-linear index combining unique attacker count and pawn shield damage |
+| Castling Asymmetry & Pawn Storm | 2 | Opposite-side castling indicator and proximity of attacking pawn advance |
+| Material Imbalance & Sacrifice Context | 4 | Minor piece deficit/surplus, exchange quality, queen separately for sacrifice context |
+| Piece Activity & Passed Pawns | 4 | Passed pawns (rows 5–7) and heavy piece penetration to rows 7/8 |
+| Phase & Board Tension | 4 | Non-pawn phase, active piece count, capture tension, bishop pair |
+
+### 2.3 Stage-1: Threat-Aware Fast Early-Exit
+
+The fast path combines both accumulator perspectives with the threat vector $T[32]$ through a lightweight linear projection to produce three initial estimates: `eval_fast`, `sharp_fast`, and `sigma_fast`.
+
+Evaluation stops at Stage-1 (saving all deep layer computation) **only if**:
+
 $$\text{sharp\_fast} < \tau_{\text{sharp}} \quad \land \quad \left(\text{eval\_fast} + M(\sigma) \le \alpha \;\lor\; \text{eval\_fast} - M(\sigma) \ge \beta\right)$$
-dengan margin keamanan adaptif berbasis ketidakpastian:
-$$M(\sigma) = M_{\text{dasar}} + k_\sigma \cdot \text{sigma\_fast}$$
 
-Dengan menyertakan sinyal ancaman dan ketidakpastian sejak Tahap 1, posisi yang memiliki potensi serangan mendadak atau pengorbanan tidak akan terpotong secara keliru.
+with adaptive uncertainty-based safety margin:
 
-### 2.4 Jalur Tahap 2: *Full Affine FiLM + Pairwise SCReLU + Triple-Head*
-Posisi yang lolos ke Tahap 2 diproses melalui rangkaian interaksi non-linear penuh:
+$$M(\sigma) = M_{\text{base}} + k_\sigma \cdot \text{sigma\_fast}$$
 
-1. **Modulasi *Affine FiLM*:** Vektor ancaman yang telah disesuaikan dengan perspektif $p$ ($T^{(p)}$) diproyeksikan menjadi faktor skala ($\gamma^{(p)}$) dan faktor geser ($\beta^{(p)}$). Kedua faktor ini mengubah kepekaan neuron akumulator secara dinamis sesuai tingkat bahaya di papan.
-2. **Aktivasi Kuadratik *Pairwise SCReLU*:** Separuh pertama akumulator ($a^{(p)}_{0..255}$) dikalikan secara berpasangan dengan separuh kedua ($a^{(p)}_{256..511}$) yang telah dimodulasi oleh *Affine FiLM* (dengan batas skala $Q$):
+By including threat signals and uncertainty from Stage-1, positions with sudden attack or sacrifice potential are not incorrectly pruned.
+
+### 2.4 Stage-2: Full Affine FiLM + Pairwise SCReLU + Triple-Head
+
+Positions passing to Stage-2 are processed through the full non-linear interaction chain:
+
+1. **Affine FiLM Modulation** — The perspective-adjusted threat vector $T^{(p)}$ is projected into scale ($\gamma^{(p)}$) and shift ($\beta^{(p)}$) factors. These dynamically change accumulator neuron sensitivity based on board danger level.
+
+2. **Pairwise SCReLU Activation** — The first half of the accumulator ($a^{(p)}_{0..255}$) is multiplied pairwise with the second half ($a^{(p)}_{256..511}$) modulated by Affine FiLM (with scale bound $Q$):
+
    $$z^{(p)}_i = \frac{\text{clamp}\!\left(a^{(p)}_i,\, 0,\, Q\right) \cdot \text{clamp}\!\left(\frac{(Q + \gamma^{(p)}_i) \cdot a^{(p)}_{i+256}}{Q} + \beta^{(p)}_i,\, 0,\, Q\right)}{Q}$$
-   Hasil dari kedua perspektif digabungkan menjadi vektor aktivasi jarang berdimensi $512$.
-3. **Lapisan Tersembunyi Bersama (`512 -> 64 -> 32`):**
-   * Lapisan pertama (`L1`, 64 neuron) bersifat **bersama** di seluruh fase permainan sehingga menerima 100% gradien dari seluruh data latih. Aktivasi yang bernilai nol dilewati dalam blok kecil agar proses inferensi tetap cepat.
-   * Lapisan kedua (`L2`, 32 neuron) merangkum interaksi spasial tingkat tinggi sebelum menuju lapisan keluaran.
-4. **Keluaran *Triple-Head* dengan 4 Zona Fase Halus (`32 -> 3`):**
-   Lapisan akhir memiliki 4 kelompok bobot fase berdasarkan jumlah bidak di papan (dengan transisi halus di perbatasan fase) yang menghasilkan:
-   * **`eval`:** Penilaian probabilitas menang-imbang-kalah (*WDL*) yang dipetakan ke skala *centipawn*.
-   * **`sharpness`:** Tingkat ketajaman posisi ($0$–$128$), menandakan seberapa sempit ruang kesalahan pada posisi tersebut.
-   * **`uncertainty` ($\sigma$):** Estimasi tingkat keraguan evaluasi statis ($0$–$128$).
 
-### 2.5 Jalur Pintas Materi Teredam Bahaya (*Danger-Damped PSQT*)
-Skor dasar materi dan penempatan bidak (*PSQT*) tetap dipertahankan sebagai jangkar stabilitas, namun bobot pengaruhnya melemah secara proporsional saat skor bahaya raja meningkat:
-$$\text{eval}_{\text{total}} = y_{\text{eval}} + d(T) \cdot \frac{\text{psqt}_{\text{sendiri}} - \text{psqt}_{\text{lawan}}}{2}$$
-dengan faktor peredaman:
-$$d(T) = 1 - \alpha_{\text{redam}} \cdot \text{clamp}\!\left(\frac{\max(T_{\text{bahaya sendiri}}, T_{\text{bahaya lawan}})}{64},\; 0,\; 1\right)$$
-Saat papan tenang, jangkar materi bekerja penuh. Saat terjadi serangan raja yang intens, pengaruh skor materi otomatis menyusut hingga separuhnya agar evaluasi non-linear dapat menilai kompensasi pengorbanan secara leluasa.
+   Results from both perspectives are combined into a sparse 512-dimensional activation vector.
 
----
+3. **Shared Hidden Layers (`512 → 64 → 32`):**
+   - **L1** (64 neurons) is **shared** across all game phases, receiving 100% of gradients from all training data. Zero-valued activations are skipped in small blocks for fast inference.
+   - **L2** (32 neurons) summarizes high-level spatial interactions before the output layer.
 
-## 3. Identitas & Struktur Ringkas Model `.ly1`
+4. **Triple-Head Output with 4 Smooth Phase Zones (`32 → 3`):**
+   The final layer has 4 phase weight groups based on piece count (with smooth transitions at phase boundaries), producing:
+   - **`eval`** — Win-draw-loss probability mapped to centipawn scale
+   - **`sharpness`** — Position sharpness ($0$–$128$), indicating how narrow the error margin is
+   - **`uncertainty` ($\sigma$)** — Static evaluation uncertainty estimate ($0$–$128$)
 
-Setiap model terlatih Lingyun 1 dikemas dalam satu berkas mandiri berformat `.ly1` dengan identitas header **`LY1`**.
+### 2.5 Danger-Damped PSQT
 
-* **Header Identitas:** Diawali tanda pengenal `LY1` diikuti versi skema, dimensi arsitektur ($KB=12, H_K=512, T=32, L1=64, L2=32$, $4$ zona keluaran), konfigurasi skala kuantisasi, serta kode verifikasi integritas (*checksum*) untuk memastikan model utuh sebelum digunakan.
-* **Proporsi Parameter (~4,81 Juta Parameter, $\approx 4{,}62$ MiB):**
-  * **Lapisan Fitur & Jangkar Materi ($\approx 98{,}8\%$):** Menyimpan bobot `w_k` (hasil peleburan faktorisasi), bias akumulator, dan tabel `w_psqt`.
-  * **Lapisan Evaluasi Aktif ($\approx 1{,}2\%$, hanya $\approx 54$ KiB):** Menyimpan seluruh bobot Tahap 1, matriks *Affine FiLM*, `L1`, `L2`, dan *Triple-Head*. Ukuran jalur aktif yang sangat ringkas ini membuat evaluasi harian terasa ringan dan responsif.
+Base material and piece-placement score (PSQT) is retained as a stability anchor, but its influence weakens proportionally as king danger score rises:
+
+$$\text{eval}_{\text{total}} = y_{\text{eval}} + d(T) \cdot \frac{\text{psqt}_{\text{own}} - \text{psqt}_{\text{opp}}}{2}$$
+
+with damping factor:
+
+$$d(T) = 1 - \alpha_{\text{damp}} \cdot \text{clamp}\!\left(\frac{\max(T_{\text{own danger}}, T_{\text{opp danger}})}{64},\; 0,\; 1\right)$$
+
+When the board is calm, the material anchor works fully. When intense king attacks occur, material score influence shrinks to half, giving non-linear evaluation freedom to assess sacrifice compensation.
 
 ---
 
-## 4. Metodologi Pelatihan Efisien
+## 3. Model Format (`.ly1`)
 
-Untuk menghasilkan kekuatan tinggi tanpa bergantung pada volume data raksasa, pelatihan Lingyun 1 berfokus pada **kepadatan informasi per posisi**.
+Each trained Lingyun 1 model is packaged as a single self-contained `.ly1` file with header identity `LY1`.
 
-### 4.1 Faktorisasi Fitur Virtual (*Virtual Feature Factorization*)
-Selama proses pelatihan, bobot fitur dipecah menjadi dua komponen: pengetahuan umum bidak di seluruh papan ditambah penyesuaian khusus per zona raja:
-$$W_{\text{zona}, f} = W_{\text{umum}, f} + \Delta W_{\text{zona}, f}$$
-Karakteristik ini memecahkan masalah kelangkaan data pada posisi raja yang tidak lazim (seperti raja di tengah papan saat serangan balasan), karena pembaruan pengetahuan tetap mengalir melalui $W_{\text{umum}}$. Setelah pelatihan selesai, kedua komponen dilebur menjadi satu tabel tunggal sehingga tidak menambah beban saat bertanding.
+### Header
 
-### 4.2 Kurasi Data & Pelabelan Objektif
-1. **Penyaringan Posisi Tenang:** Data latih disaring agar hanya memuat posisi tanpa skak dan tanpa tangkapan/promosi langsung sebagai langkah terbaik. Tujuannya agar jaringan mempelajari nilai struktural dan kompensasi jangka menengah, bukan kebisingan taktis sesaat.
-2. **Keseimbangan Pengorbanan (*Sound vs. Unsound*):** Korpus secara sengaja menyeimbangkan contoh pengorbanan yang berhasil (defisit materi namun unggul secara evaluasi) dengan pengorbanan gagal (defisit materi dan kalah). Keseimbangan inilah yang membentuk karakter agresif yang disiplin.
-3. **Target Ketajaman Objektif (`sharpness`):** Dilabeli berdasarkan selisih skor antara langkah terbaik pertama dan kedua ($|\text{eval}(PV_1) - \text{eval}(PV_2)|$) serta perbedaan antara penilaian dangkal dan dalam. Posisi yang hanya memiliki satu langkah penyelamat/mematikan otomatis mendapat nilai ketajaman tertinggi.
-4. **Target Ketidakpastian (`uncertainty`):** Dilatih secara langsung untuk memprediksi besarnya selisih absolut antara tebakan jaringan sendiri dan nilai referensi.
+| Field | Size | Description |
+|---|---|---|
+| Magic | 3 bytes | `LY1` |
+| Version | 1 byte | Schema version (1) |
+| Dimensions | 36 bytes | Architecture dimensions ($KB=12, F=768, H_K=512, T=32, L1=64, L2=32, 4$ output zones, $3$ outputs) |
+| Q-scale | 4 bytes | Quantization scale (256) |
+| Checksum | 4 bytes | FNV-1a 32-bit integrity verification |
+| Flags | 4 bytes | Feature flags (QSCALED, FAST_SCRELU, SCRELU_OB8, KB4, HM16_PW) |
+| Reserved | 12 bytes | Future use |
 
-### 4.3 Distilasi Internal & Pemfokusan Sampel Sulit
-* **Distilasi Tahap 2 ke Tahap 1:** Jalur cepat Tahap 1 dilatih bukan hanya mengikuti label referensi, melainkan juga meniru keluaran jalur dalam Tahap 2:
+### Parameter Distribution (~18.9M parameters, ~36 MiB)
+
+| Component | Share | Size | Contents |
+|---|---|---|---|
+| Feature & Material Anchor | ~98.8% | ~35.6 MiB | `w_k` (factorized weights), accumulator bias, `w_psqt` table |
+| Active Evaluation Path | ~1.2% | ~54 KiB | Stage-1 weights, Affine FiLM matrices, L1, L2, Triple-Head |
+
+The extremely compact active path makes daily evaluation feel lightweight and responsive.
+
+### Supported Variants
+
+| Variant | File Size | Description |
+|---|---|---|
+| Standard (12 KB) | ~1.72 MiB | Compact quantized format |
+| HM16-H1536-PW-OB8 | ~36.03 MiB | 16 King Buckets, 1536 accumulator, Pairwise ClippedReLU, 8 Output Buckets |
+| KB4 Preview | ~6.14 MiB | 4 King Input Buckets (preview) |
+
+---
+
+## 4. Training Methodology
+
+Training focuses on **information density per position** rather than raw data volume.
+
+### 4.1 Virtual Feature Factorization
+
+During training, feature weights are split into two components: general piece knowledge across the board plus zone-specific adjustments per king bucket:
+
+$$W_{\text{zone}, f} = W_{\text{general}, f} + \Delta W_{\text{zone}, f}$$
+
+This solves data scarcity for unusual king positions (e.g., king in the center during counterattacks), because knowledge updates still flow through $W_{\text{general}}$. After training, both components are merged into a single table, adding no inference overhead.
+
+### 4.2 Data Curation & Objective Labeling
+
+1. **Quiet Position Filtering** — Training data is filtered to only include positions without checks and without direct captures/promotions as the best move. This ensures the network learns structural value and medium-term compensation, not momentary tactical noise.
+
+2. **Sound vs. Unsound Sacrifice Balance** — The corpus deliberately balances successful sacrifices (material deficit but evaluation advantage) with failed sacrifices (material deficit and losing). This balance forms the disciplined aggressive playing style.
+
+3. **Objective Sharpness Target (`sharpness`)** — Labeled based on the score difference between the first and second best moves ($|\text{eval}(PV_1) - \text{eval}(PV_2)|$) and the difference between shallow and deep evaluation. Positions with only one saving/mating move automatically receive the highest sharpness value.
+
+4. **Uncertainty Target (`uncertainty`)** — Trained directly to predict the absolute difference between the network's own guess and the reference value.
+
+### 4.3 Internal Distillation & Hard Sample Focus
+
+- **Stage-2 to Stage-1 Distillation** — Stage-1 fast path is trained not only to follow reference labels but also to mimic Stage-2 deep path output:
+
   $$\mathcal{L}_{S1} = (1 - \lambda)\,\mathcal{L}_{\text{WDL}}(y_{S1}, y^*) + \lambda\,\mathcal{L}_{\text{Huber}}\!\left(y_{S1},\; \text{stopgrad}(y_{S2})\right)$$
-  Keselarasan ini membuat keputusan keluar dini menjadi sangat akurat.
-* **Penekanan Sampel Kejutan (*Active Surprise Sampling*):** Setelah fase pemanasan, pelatihan mengalokasikan porsi lebih besar pada posisi di mana jaringan masih sering salah menebak (terutama posisi pengorbanan dan serangan balik), sehingga waktu latih tidak terbuang pada posisi sederhana.
-* **Pelatihan Sadar Kuantisasi & Perataan Bobot:** Menggunakan perataan bobot bergerak (*EMA*) untuk stabilitas, serta menyimulasikan efek kuantisasi sejak paruh akhir pelatihan agar tidak ada penurunan kualitas saat model dikemas ke format `.ly1`.
+
+  This alignment makes early-exit decisions highly accurate.
+
+- **Active Surprise Sampling** — After warmup, training allocates a larger portion to positions where the network still frequently guesses wrong (especially sacrifice and counterattack positions), so training time is not wasted on simple positions.
+
+- **Quantization-Aware Training & Weight Averaging** — Uses exponential moving average (EMA) for stability, and simulates quantization effects from mid-training onward to prevent quality degradation when packaging to `.ly1`.
 
 ---
 
-## 5. Mekanisme Koreksi Diri (*Self-Correction*)
+## 5. Self-Correction
 
-Saat Lingyun 1 kalah melawan lawan yang lebih kuat, kekalahan tersebut diperlakukan sebagai sumber sinyal pembelajaran bernilai tinggi melalui dua lapisan koreksi: **koreksi struktural pasca-pertandingan** dan **adaptasi langsung di dalam permainan**.
+When Lingyun 1 loses to a stronger opponent, the loss is treated as a high-value learning signal through two correction layers: **structural post-game correction** and **real-time in-game adaptation**.
 
-### 5.1 Lapisan Struktural: *Lingyun Reflex Loop* (Pasca-Kekalahan)
-Setiap partai kekalahan (atau kegagalan mengonversi keunggulan) diproses secara sistematis dalam empat langkah:
+### 5.1 Structural Layer: Lingyun Reflex Loop (Post-Game)
 
-1. **Lokalisasi Titik Belok (*Inflection Point*):**
-   Jejak evaluasi internal Lingyun sepanjang partai dipindai untuk mengklasifikasikan akar masalah:
-   * **Titik Buta Taktis (*Tactical Blindspot*):** Penurunan evaluasi mendadak dalam 1–2 langkah penuh.
-   * **Agresi Berlebihan (*Over-Aggression*):** Lingyun mengorbankan materi dengan penilaian optimistis, lalu dibantah lawan hingga berbalik kalah.
-   * **Kebocoran Posisional (*Positional Bleed*):** Penurunan evaluasi perlahan namun konsisten selama 5–8 langkah beruntun tanpa satu blunder besar (menandakan bias evaluasi statis).
-2. **Panen Pohon Refutasi (*Counterexample Harvesting*):**
-   Dari titik belok tersebut, sistem membangkitkan pohon analisis pendek (4–8 ply) pada dua cabang: cabang langkah salah Lingyun beserta bantahan lawan, serta cabang langkah koreksi terbaik. Sistem **hanya memanen posisi daun yang tenang** dari kedua cabang tersebut. Dengan demikian, jaringan mempelajari *konsekuensi nyata* dari kesalahannya tanpa tercemar posisi taktis yang bising.
-3. **Pembaruan Terjangkar (*Anchor-Regularized Replay*):**
-   Posisi hasil panen dikumpulkan dalam *Failure Replay Buffer*. Saat melakukan pembaruan korektif, setiap *batch* mencampurkan **25% data kegagalan + 75% data jangkar dasar**, disertai penalti pembatas perubahan bobot terhadap model sebelumnya ($\mu \|\theta - \theta_{\text{lama}}\|_2^2$). Mekanisme ini memastikan titik buta tertambal tanpa menghapus pemahaman umum atau memadamkan gaya bermain agresifnya.
-4. **Gerbang Verifikasi Regresi:**
-   Model hasil koreksi baru dinyatakan layak pakai setelah lolos dua ujian: (a) tidak lagi memilih langkah blunder pada seluruh himpunan posisi titik belok historis, dan (b) tidak mengalami penurunan performa pada pertandingan uji melawan versi sebelumnya.
+Every lost game (or failure to convert an advantage) is systematically processed in four steps:
 
-### 5.2 Lapisan Adaptif: Koreksi *Real-Time* Selama & Antar-Pertandingan
-* **Memori Koreksi Berindeks Pola Ancaman (*Threat-Indexed Correction History*):**
-  Di dalam pertandingan yang sedang berjalan, mesin mencatat selisih konsisten antara evaluasi statis jaringan dan hasil pencarian mendalam, yang dikelompokkan berdasarkan pola bahaya raja. Jika melawan musuh tangguh ternyata suatu pola serangan tertentu terus-menerus dinilai terlalu optimistis oleh jaringan, mesin langsung mengoreksi bias tersebut pada sisa langkah di partai yang sama.
-* **Memori Pengalaman Anti-Blunder:**
-  Posisi kekalahan kritis beserta langkah jebakan yang harus dihindari dapat dicatat secara terpisah sebagai memori pengalaman. Apabila lawan yang sama kembali mengarahkan permainan ke pola jebakan tersebut di partai berikutnya, mesin otomatis menghindari langkah jebakan itu atau memperdalam analisisnya secara khusus.
+1. **Inflection Point Localization** — The internal evaluation trace is scanned to classify the root cause:
+   - **Tactical Blindspot** — Sudden evaluation drop within 1–2 full moves
+   - **Over-Aggression** — Lingyun sacrifices material with optimistic evaluation, then is refuted by the opponent
+   - **Positional Bleed** — Slow but consistent evaluation decline over 5–8 consecutive moves without a single large blunder (indicating static evaluation bias)
+
+2. **Counterexample Harvesting** — From the inflection point, a short analysis tree (4–8 ply) is generated on two branches: the branch with Lingyun's wrong move plus opponent's refutation, and the branch with the best correction move. **Only quiet leaf positions** from both branches are harvested. This way, the network learns the *real consequences* of its mistakes without being contaminated by noisy tactical positions.
+
+3. **Anchor-Regularized Replay** — Harvested positions are collected in a Failure Replay Buffer. During corrective updates, each batch mixes **25% failure data + 75% base anchor data**, with a weight-change penalty against the previous model ($\mu \|\theta - \theta_{\text{old}}\|_2^2$). This ensures blind spots are patched without erasing general understanding or extinguishing the aggressive playing style.
+
+4. **Regression Verification Gate** — The corrected model is only approved after passing two tests: (a) no longer choosing blunder moves on the entire historical inflection-point position set, and (b) no performance regression in test games against the previous version.
+
+### 5.2 Adaptive Layer: Real-Time Correction During & Between Games
+
+- **Threat-Indexed Correction History** — During an ongoing game, the engine records consistent differences between static network evaluation and deep search results, grouped by king danger patterns. If against a strong opponent a certain attack pattern is consistently overestimated by the network, the engine directly corrects this bias for the remaining moves in the same game.
+
+- **Anti-Blunder Experience Memory** — Critical losing positions and trap moves to avoid can be recorded separately as experience memory. If the same opponent steers the game toward the same trap pattern in a subsequent game, the engine automatically avoids the trap move or deepens analysis specifically for that pattern.
 
 ---
 
-## 6. Karakteristik Pencarian Taktis & Gaya Bermain
+## 6. Search & Playing Style
 
-Evaluasi **LY-Net v1** bekerja selaras dengan strategi pencarian untuk membentuk identitas permainan Lingyun 1 yang tajam, aktif, dan sulit diprediksi:
+LY-Net v1 evaluation works in concert with search strategy to form Lingyun 1's sharp, active, and unpredictable playing identity:
 
-1. **Pengaturan Kedalaman Berbasis Ketajaman & Ketidakpastian:**
-   Pada cabang yang tenang dan diyakini jelas oleh jaringan (`sharpness` dan `uncertainty` rendah), pemangkasan dan pengurangan kedalaman dilakukan lebih tegas. Anggaran waktu yang dihemat dialihkan penuh untuk memperdalam cabang yang tajam, tidak pasti, atau memuat potensi pengorbanan.
-2. **Pencarian Daun Sadar Skak & Kelonggaran Pengorbanan (*Threat-Aware SEE*):**
-   * Pada batas akhir pencarian (*quiescence*), langkah skak tenang tetap diperiksa secara selektif ketika skor mendekati batas penting agar pola skakmat dan garpu tidak terlewat.
-   * Langkah tangkapan yang tampak merugi secara materi (seperti mengorbankan perwira atau kualitas untuk menghancurkan perisai pion raja lawan) diberi kelonggaran agar tidak langsung dipangkas sebelum kompensasinya sempat dihitung.
-3. **Keengganan Remis Adaptif (*Phase-Decaying Contempt*):**
-   Pada fase *middlegame* saat papan masih penuh perwira, Lingyun 1 menerapkan penalti ringan terhadap pengulangan langkah/remis agar cenderung menjaga ketegangan dan mencari inisiatif. Namun, dorongan ini otomatis meluruh menuju nol saat memasuki *endgame* atau ketika posisi dinilai inferior melawan lawan yang lebih kuat, sehingga mesin tetap realistis saat harus bertahan.
+### 6.1 Depth Allocation Based on Sharpness & Uncertainty
+
+On branches that are calm and clearly evaluated by the network (`sharpness` and `uncertainty` low), pruning and depth reduction are applied more aggressively. The saved time budget is fully redirected to deepen sharp, uncertain, or sacrifice-potential branches.
+
+### 6.2 Threat-Aware Quiescence & Sacrifice Tolerance
+
+- **Selective Quiet Checks** — At the search frontier (quiescence), quiet checking moves are still examined selectively when the score is near important thresholds, ensuring checkmate and fork patterns are not missed.
+- **Material-Losing Capture Tolerance** — Captures that appear materially losing (e.g., sacrificing a piece or exchange to destroy the opponent's king pawn shield) are given tolerance so they are not immediately pruned before their compensation can be calculated.
+
+### 6.3 Phase-Decaying Contempt
+
+During middlegame when the board is still full of pieces, Lingyun 1 applies a light penalty against move repetition/draws to tend toward maintaining tension and seeking initiative. However, this drive automatically decays to zero when entering endgame or when the position is evaluated as inferior against a stronger opponent, keeping the engine realistic when defending.
+
+---
+
+## Appendix: Quick Reference
+
+| Constant | Value | Description |
+|---|---|---|
+| `LY_MAGIC` | `LY1` | Model file magic |
+| `LY_VERSION` | 1 | Schema version |
+| `LY_KB` | 12 | King buckets |
+| `LY_F` | 768 | Feature space |
+| `LY_H_K` | 512 | Accumulator width |
+| `LY_T_DIM` | 32 | Threat vector dimension |
+| `LY_L1` | 64 | Hidden layer 1 |
+| `LY_L2` | 32 | Hidden layer 2 |
+| `LY_PHASE_ZONES` | 4 | Output phase zones |
+| `LY_OUT` | 3 | Triple-head outputs |
+| `LY_Q_SCALE` | 256 | SCReLU quantization scale |
+| `LY_HEADER_LEN` | 64 | Header size (bytes) |
+| `LY_FILE_LEN` | ~1.72 MiB | Standard compact format |
+| `LY_FILE_LEN_HM16` | ~36.03 MiB | HM16-H1536-PW-OB8 format |
+
+---
+
+*Lingyun 1 — LY-Net v1 · Apache-2.0 · [github.com/fahzan1296/lingyun](https://github.com/fahzan1296/lingyun)*
