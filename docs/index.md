@@ -151,6 +151,14 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for full details.
 * Identifiers, API names, commit messages, and docs in English
 * `cargo fmt --check`, `cargo clippy --all-targets --all-features -- -D warnings`, `cargo build`, `cargo test` must pass
 
+## 🏆 Top Contributors
+
+<a href="https://github.com/fahzan1296/lingyun/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=fahzan1296/lingyun" alt="Contributors" />
+</a>
+
+Made with [contrib.rocks](https://contrib.rocks).
+
 ---
 
 ## 📄 License

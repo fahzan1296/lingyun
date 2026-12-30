@@ -30,8 +30,8 @@
     <li><a href="#built-with">Built With</a></li>
     <li><a href="#getting-started">Getting Started</a></li>
     <li><a href="#usage">Usage</a></li>
-    <li><a href="#roadmap">Roadmap</a></li>
     <li><a href="#contributing">Contributing</a></li>
+    <li><a href="#top-contributors">Top Contributors</a></li>
     <li><a href="#license">License</a></li>
     <li><a href="#contact">Contact</a></li>
     <li><a href="#acknowledgments">Acknowledgments</a></li>
@@ -133,21 +133,6 @@ quit
 
 ---
 
-## Roadmap
-
-- [x] Rust std rewrite with LY-Net v1 architecture
-- [x] UCI protocol surface (`uci`, `isready`, `quit`, `position`, `go`, `stop`)
-- [x] CI/CD: fmt, clippy, build, test, cross-check
-- [x] Multi-platform release builds (Linux, macOS, Windows)
-- [x] GitHub Pages docs site
-- [ ] Stage-2 full evaluation path completion
-- [ ] UCI `setoption` full implementation
-- [ ] Lichess bot bridge (`--lichess` flag)
-- [ ] Self-play + Reflex Loop trainer
-- [ ] crates.io publish
-
----
-
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for full details.
@@ -165,6 +150,16 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for full details.
 * Comments in Indonesian, technical terms in English
 * Identifiers, API names, commit messages, and docs in English
 * `cargo fmt --check`, `cargo clippy --all-targets --all-features -- -D warnings`, `cargo build`, `cargo test` must pass
+
+---
+
+## Top Contributors
+
+<a href="https://github.com/fahzan1296/lingyun/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=fahzan1296/lingyun" alt="Contributors" />
+</a>
+
+Made with [contrib.rocks](https://contrib.rocks).
 
 ---
 
