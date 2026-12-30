@@ -164,7 +164,7 @@ Made with [contrib.rocks](https://contrib.rocks).
 
 ## 📄 License
 
-Distributed under the Apache-2.0 License. See [LICENSE](LICENSE) for more information.
+Distributed under the Apache-2.0 License. See [LICENSE](https://github.com/fahzan1296/lingyun/blob/master/LICENSE) for more information.
 
 ---
 
