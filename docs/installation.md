@@ -22,6 +22,16 @@ permalink: /installation/
 
 ## Installation
 
+### One-line installer
+
+```sh
+curl -sSL https://raw.githubusercontent.com/fahzan1296/lingyun/master/install.sh | sh
+```
+
+The installer uses a matching prebuilt archive when available; otherwise it clones the release tag and builds from source with the Rust toolchain (Git and Cargo required).
+
+### Build from source
+
 ```sh
 git clone https://github.com/fahzan1296/lingyun.git
 cd lingyun
@@ -52,4 +62,4 @@ CI provides builds for:
 | macOS Apple Silicon | `aarch64-apple-darwin` |
 | Windows x86_64 | `x86_64-pc-windows-msvc` |
 
-Download from [GitHub Releases](https://github.com/fahzan1296/lingyun/releases).
+The release workflow publishes archives for these targets when a tag is pushed. The current `lingyun-1` release has no attached binaries; use the one-line installer (source-build fallback) or build locally.
