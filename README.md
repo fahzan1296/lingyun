@@ -3,7 +3,7 @@
 <div align="center">
 
 <a href="https://github.com/fahzan1296/lingyun">
-  <img src="assests/banners/lingyun-banner.png" alt="Logo" width="800" height="auto">
+  <img src="assets/banners/lingyun-banner.png" alt="Logo" width="800" height="auto">
 </a>
 
 <h3 align="center">Lingyun — UCI Chess Engine with LY-Net v1 NNUE Evaluation</h3>
