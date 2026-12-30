@@ -52,7 +52,7 @@ jobs:
         run: |
           mkdir -p dist
           if [[ "${{ matrix.os }}" == "windows-latest" ]]; then
-            cp target/${{ matrix.target }}/release/${{ matrix.artifact-name }} dist/
+            cp target/${{ matrix.target }}/release/lingyun.exe dist/${{ matrix.artifact-name }}
             cd dist && 7z a ../${{ matrix.artifact-name }}.zip ${{ matrix.artifact-name }}
           else
             cp target/${{ matrix.target }}/release/lingyun dist/${{ matrix.artifact-name }}
