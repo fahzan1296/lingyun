@@ -93,7 +93,9 @@ pub fn search_with_eval(
         loop {
             let (mut best, mut best_score, mut alpha) = (list.moves[0], -SCORE_INF, a_win);
             for (i, &m) in list.moves[..list.count].iter().enumerate() {
-                if depth > 1 && (ctx.stopped || stop()) {
+                // Batas waktu host wajib berlaku juga pada iterasi pertama agar
+                // posisi taktis padat tidak melewati clock sebelum sempat berhenti.
+                if ctx.stopped || stop() {
                     ctx.stopped = TRUE;
                     break;
                 }
@@ -104,11 +106,7 @@ pub fn search_with_eval(
                 }
                 execution::do_move(pos, m);
                 ctx.table.prefetch(pos.key);
-                if depth == 1 {
-                    ctx.stop = || false;
-                } else {
-                    ctx.stop = stop;
-                }
+                ctx.stop = stop;
                 let score = if i == 0 {
                     -negamax(pos, depth - 1, -b_win, -alpha, 1, m, &mut ctx)
                 } else {
