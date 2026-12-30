@@ -24,7 +24,6 @@
   - [Prerequisites](#prerequisites)
   - [Installation](#installation)
 - [Usage](#usage)
-- [Roadmap](#roadmap)
 - [Contributing](#contributing)
 - [License](#license)
 - [Contact](#contact)
@@ -122,21 +121,6 @@ go wtime 300000 btime 300000
 bestmove e2e4
 quit
 ```
-
----
-
-## Roadmap
-
-- [x] Rust std rewrite with LY-Net v1 architecture
-- [x] UCI protocol surface (`uci`, `isready`, `quit`, `position`, `go`, `stop`)
-- [x] CI/CD: fmt, clippy, build, test, cross-check
-- [x] Multi-platform release builds (Linux, macOS, Windows)
-- [x] GitHub Pages docs site
-- [ ] Stage-2 full evaluation path completion
-- [ ] UCI `setoption` full implementation
-- [ ] Lichess bot bridge (`--lichess` flag)
-- [ ] Self-play + Reflex Loop trainer
-- [ ] crates.io publish
 
 ---
 
