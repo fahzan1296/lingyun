@@ -28,7 +28,7 @@ What actually happened.
 
 * OS: [e.g. Ubuntu 24.04]
 * Rust version: [e.g. 1.89.0]
-* Lingyun version: [e.g. v0.1.0]
+* Lingyun version: [e.g. 0.1.0]
 * Model: [e.g. lingyun-model.ly1]
 
 ## Logs / Output

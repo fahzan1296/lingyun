@@ -18,13 +18,11 @@
 
 ### 2.1 Workflows
 - `ci.yml` — fmt, clippy, build, test, cross-check on push/PR (ubuntu-latest)
-- `release.yml` — multi-platform builds on `v*` tags (Linux x86_64/aarch64, macOS x86_64/aarch64, Windows x86_64), GitHub Release
-- `publish.yml` — crates.io publish on `v*` tags
-- `pages.yml` — GitHub Pages docs site on push to master
-- `dependabot.yml` — weekly cargo dependency updates
+- `release.yml` — multi-platform builds on tags (Linux x86_64/aarch64, macOS x86_64/aarch64, Windows x86_64), GitHub Release
+- `publish.yml` — crates.io publish on tags
 
 ### 2.2 GitHub Release
-- Tag `v0.1.0` on master after CI green
+- Tag `0.1.0` on master after CI green
 - Release notes from CHANGELOG.md
 - Attach: binary archives per target + `lingyun-model.ly1` (or link to Hugging Face)
 - Model file is 36 MiB — fits GitHub Release asset limit (2 GiB)
@@ -76,7 +74,7 @@ Before any real distribution:
 3. `cargo clippy --all-targets --all-features -- -D warnings` passes
 4. `cargo fmt --check` passes
 5. README updated with: build instructions, model download link, benchmark numbers, UCI usage
-6. CHANGELOG.md finalized for v0.1.0
+6. CHANGELOG.md finalized for 0.1.0
 7. Git repo initialized and pushed to GitHub
 8. Model file uploaded to GitHub Releases / Hugging Face
 9. Multi-platform CI builds verified
@@ -84,7 +82,7 @@ Before any real distribution:
 ## 7. Distribution Checklist (When Approved)
 
 - [ ] Git init + push to GitHub
-- [ ] Tag v0.1.0
+- [ ] Tag 0.1.0
 - [ ] GitHub Release created with binaries + model
 - [ ] crates.io publish
 - [ ] Reddit posts (r/chessprogramming, r/rust)

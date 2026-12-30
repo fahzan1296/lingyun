@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `docs/skills/` — agent playbooks (engine-core, search, uci, testing, release)
 - `Lingyun-1.md` — architecture specification (LY-Net v1, Threat-Aware Affine FiLM + Triple-Head Cascade)
 - CI: `cargo fmt --check`, `cargo clippy`, `cargo build`, `cargo test` on push/PR
-- CI release: GitHub Release artifacts on `v*` tags
+- CI release: GitHub Release artifacts on tags
 
 ### Changed
 - None yet
@@ -40,5 +40,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Initial scaffold: toolchain, module layout, CI gates landed
 - Engine code follows `docs/skills/` playbooks
 
-[Unreleased]: https://github.com/fahzan1296/lingyun/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/fahzan1296/lingyun/releases/tag/v0.1.0
+[Unreleased]: https://github.com/fahzan1296/lingyun/compare/0.1.0...HEAD
+[0.1.0]: https://github.com/fahzan1296/lingyun/releases/tag/0.1.0
