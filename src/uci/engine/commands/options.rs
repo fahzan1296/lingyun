@@ -25,6 +25,10 @@ pub(super) fn handle_uci_id() {
     print_line("option name MoveOverhead type spin default 20 min 0 max 5000");
     print_line("option name MaxMoveTimeMs type spin default 20000 min 0 max 300000");
     print_line("option name Contempt type spin default 24 min -100 max 100");
+    print_line("option name Ponder type check default false");
+    print_line("option name MultiPV type spin default 1 min 1 max 500");
+    print_line("option name UCI_ShowWDL type check default false");
+    print_line("option name BookFile type string default \"\"");
     print_line("uciok");
 }
 
@@ -142,5 +146,19 @@ pub(super) fn handle_setoption(engine: &Engine, name: &str, value: &str) {
         && let Ok(c) = value.trim().parse::<i32>()
     {
         engine.contempt.store(c.clamp(-100, 100), Ordering::Relaxed);
+    } else if name.eq_ignore_ascii_case("Ponder") {
+        if let Ok(v) = value.trim().parse::<bool>() {
+            engine.ponder.store(v, Ordering::Relaxed);
+        }
+    } else if name.eq_ignore_ascii_case("MultiPV") {
+        if let Ok(n) = value.trim().parse::<usize>() {
+            engine.multipv.store(n.clamp(1, 500), Ordering::Relaxed);
+        }
+    } else if name.eq_ignore_ascii_case("UCI_ShowWDL") {
+        if let Ok(v) = value.trim().parse::<bool>() {
+            engine.show_wdl.store(v, Ordering::Relaxed);
+        }
+    } else if name.eq_ignore_ascii_case("BookFile") {
+        *engine.book_file.write().unwrap_or_else(|e| e.into_inner()) = value.to_string();
     }
 }

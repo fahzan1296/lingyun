@@ -160,6 +160,8 @@ Fahzan Dewantara — [fahzandewantara323@gmail.com](mailto:fahzandewantara323@gm
 
 Project Link: [https://github.com/fahzan1296/lingyun](https://github.com/fahzan1296/lingyun)
 
+Lichess Bot: [@LingyunChess](https://lichess.org/@/LingyunChess)
+
 ---
 
 ## Acknowledgments

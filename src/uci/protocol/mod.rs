@@ -75,6 +75,7 @@ pub enum UciCommand {
     Eval,
     Display,
     Stop,
+    PonderHit,
     Quit,
     SetOption {
         name: String,
@@ -107,6 +108,7 @@ pub fn parse_command(line: &str) -> UciCommand {
         "eval" => UciCommand::Eval,
         "d" => UciCommand::Display,
         "stop" => UciCommand::Stop,
+        "ponderhit" => UciCommand::PonderHit,
         "quit" => UciCommand::Quit,
         "setoption" => parse_setoption(&tokens[1..]),
         _ => UciCommand::Unknown(line.to_string()),

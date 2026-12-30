@@ -88,6 +88,10 @@ pub struct Engine {
     pub move_overhead_ms: AtomicU64,
     pub max_move_time_ms: AtomicU64,
     pub contempt: AtomicI32,
+    pub ponder: AtomicBool,
+    pub multipv: AtomicUsize,
+    pub show_wdl: AtomicBool,
+    pub book_file: RwLock<String>,
 }
 
 impl Default for Engine {
@@ -109,6 +113,10 @@ impl Engine {
             move_overhead_ms: AtomicU64::new(20),
             max_move_time_ms: AtomicU64::new(20_000),
             contempt: AtomicI32::new(24),
+            ponder: AtomicBool::new(false),
+            multipv: AtomicUsize::new(1),
+            show_wdl: AtomicBool::new(false),
+            book_file: RwLock::new(String::new()),
         }
     }
 
