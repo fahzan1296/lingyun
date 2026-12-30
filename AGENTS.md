@@ -11,14 +11,14 @@ per-directory `AGENTS.md` files is the contract agents follow.
 | Build | `cargo build` |
 | Build (release) | `cargo build --release` |
 | Run | `cargo run --release --` (UCI on stdin) |
-| Test | `cargo test` |
-| Lint | `cargo clippy --all-targets --all-features -- -D warnings` |
+| Test | `cargo test --workspace` |
+| Lint | `cargo clippy --workspace --all-targets --all-features -- -D warnings` |
 | Format | `cargo fmt` |
 | Format check | `cargo fmt --check` |
 | Bench | `cargo run --release -- bench` (once implemented) |
 
-CI runs `cargo fmt --check`, `cargo clippy --all-targets --all-features -- -D warnings`,
-`cargo build`, `cargo test` on push/PR (`.github/workflows/ci.yml`).
+CI runs `cargo fmt --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`,
+`cargo build --workspace`, `cargo test --workspace` on push/PR (`.github/workflows/ci.yml`).
 
 ## Repository Layout
 
@@ -76,8 +76,8 @@ Follow `Lingyun-1.md`; do not add top-level directories outside this layout with
 
 - Default branch is `master`; branch for changes, PR back to `master`.
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`).
-- PR checklist: `cargo fmt --check`, `cargo clippy --all-targets --all-features -- -D warnings`,
-  `cargo build`, `cargo test`, update `CHANGELOG.md` when relevant.
+- PR checklist: `cargo fmt --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`,
+  `cargo build --workspace`, `cargo test --workspace`, update `CHANGELOG.md` when relevant.
 - Never commit `target/` or binary artifacts; commit `Cargo.lock` for the binary crate.
 
 ## External References

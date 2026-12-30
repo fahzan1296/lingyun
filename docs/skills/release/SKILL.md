@@ -21,8 +21,8 @@ description: Release flow for Lingyun: version bump, changelog, tag push, CI rel
 
 ## CI reference
 
-- CI: `cargo fmt --check`, `cargo clippy --all-targets --all-features -- -D warnings`,
-  `cargo build`, `cargo test` on push/PR.
+- CI: `cargo fmt --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`,
+  `cargo build --workspace`, `cargo test --workspace` on push/PR.
 - Release: triggered by tags; needs `contents: write`.
 
 ## Housekeeping
