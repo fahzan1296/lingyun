@@ -1,0 +1,16 @@
+# Default owner for all files
+* @fahzan1296
+
+# Core engine
+/src/core/ @fahzan1296
+/src/nn/ @fahzan1296
+/src/search/ @fahzan1296
+/src/uci/ @fahzan1296
+
+# CI/CD
+/.github/workflows/ @fahzan1296
+
+# Documentation
+/docs/ @fahzan1296
+/Lingyun-1.md @fahzan1296
+/README.md @fahzan1296
