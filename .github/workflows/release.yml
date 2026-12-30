@@ -6,6 +6,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   build:
@@ -40,8 +42,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y gcc-aarch64-linux-gnu
       - name: Install linker (Windows)
         if: matrix.os == 'windows-latest'
-        run: |
-          rustup target add x86_64-pc-windows-msvc
+        run: rustup target add x86_64-pc-windows-msvc
       - run: cargo build --release --target ${{ matrix.target }}
       - name: Archive binary
         shell: bash
@@ -54,6 +55,17 @@ jobs:
             cp target/${{ matrix.target }}/release/lingyun dist/${{ matrix.artifact-name }}
             cd dist && tar -czf ../${{ matrix.artifact-name }}.tar.gz ${{ matrix.artifact-name }}
           fi
+      - name: Generate SHA-256 checksum
+        shell: bash
+        run: |
+          if [[ "${{ matrix.os }}" == "windows-latest" ]]; then
+            sha256sum ${{ matrix.artifact-name }}.zip > ${{ matrix.artifact-name }}.zip.sha256
+          else
+            sha256sum ${{ matrix.artifact-name }}.tar.gz > ${{ matrix.artifact-name }}.tar.gz.sha256
+          fi
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: ${{ matrix.artifact-name }}.tar.gz*
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact-name }}
@@ -67,10 +79,17 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: dist
+      - name: Generate combined checksums file
+        shell: bash
+        run: |
+          cd dist
+          find . -name '*.sha256' -exec cat {} \; > SHA256SUMS
+          echo "=== SHA256SUMS ==="
+          cat SHA256SUMS
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
-          files: dist/*
+          files: dist/**
           draft: false
           prerelease: false

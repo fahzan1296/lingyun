@@ -57,6 +57,23 @@ DOWNLOAD_URL="https://github.com/$REPO/releases/download/$LATEST/lingyun-$TARGET
 TMP_DIR=$(mktemp -d)
 curl -sSL "$DOWNLOAD_URL" -o "$TMP_DIR/lingyun.$ARCHIVE_EXT"
 
+# Download and verify SHA-256 checksum
+CHECKSUM_URL="https://github.com/$REPO/releases/download/$LATEST/lingyun-$TARGET.$ARCHIVE_EXT.sha256"
+curl -sSL "$CHECKSUM_URL" -o "$TMP_DIR/lingyun.$ARCHIVE_EXT.sha256" 2>/dev/null || true
+
+if [ -f "$TMP_DIR/lingyun.$ARCHIVE_EXT.sha256" ]; then
+    EXPECTED=$(awk '{print $1}' "$TMP_DIR/lingyun.$ARCHIVE_EXT.sha256")
+    ACTUAL=$(sha256sum "$TMP_DIR/lingyun.$ARCHIVE_EXT" | awk '{print $1}')
+    if [ "$EXPECTED" != "$ACTUAL" ]; then
+        echo "SHA-256 checksum mismatch!"
+        echo "Expected: $EXPECTED"
+        echo "Actual:   $ACTUAL"
+        rm -rf "$TMP_DIR"
+        exit 1
+    fi
+    echo "SHA-256 verified: $ACTUAL"
+fi
+
 # Extract
 case "$ARCHIVE_EXT" in
     tar.gz)
