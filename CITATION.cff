@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use Lingyun in your research, please cite it as below."
+title: "Lingyun"
+abstract: "A UCI chess engine with LY-Net v1 NNUE evaluation, written in Rust (edition 2024, std only)."
+authors:
+  - name: "Fahzan Dewantara"
+    email: "fahzandewantara323@gmail.com"
+    orcid: "0000-0000-0000-0000"
+version: "0.1.0"
+date-released: "2026-12-30"
+license: "Apache-2.0"
+repository-code: "https://github.com/fahzan1296/lingyun"
+url: "https://fahzan1296.github.io/lingyun/"
+keywords:
+  - "chess"
+  - "chess-engine"
+  - "uci"
+  - "nnue"
+  - "neural-network"
+  - "rust"

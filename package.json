@@ -1,0 +1,13 @@
+{
+  "name": "lingyun",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lingyun chess engine with LY-Net v1 NNUE evaluation",
+  "scripts": {
+    "commitlint": "commitlint --edit $1"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^19.0.0",
+    "@commitlint/config-conventional": "^19.0.0"
+  }
+}

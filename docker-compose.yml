@@ -1,0 +1,14 @@
+services:
+  lingyun:
+    build: .
+    image: lingyun:latest
+    container_name: lingyun
+    stdin_open: true
+    tty: true
+    # Mount model file if available
+    volumes:
+      - ./models:/models:ro
+    environment:
+      - LINGYUN_MODEL=/models/lingyun-1.ly1
+    # For UCI interaction
+    command: []

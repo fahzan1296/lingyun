@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://fahzan1296.github.io/lingyun/sitemap.xml
