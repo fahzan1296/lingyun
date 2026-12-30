@@ -1,25 +1,14 @@
-//! Evaluasi LY-Net v1: Stage-1 early-exit SIMD, Stage-2 Affine FiLM + Pairwise
-//! SCReLU + Triple-Head + Tactical Head SIMD, EvalCache L2-resident, dan Danger-Damped PSQT (Lingyun-1.md §2.3–2.5).
-
-mod stage1;
-mod stage2;
-#[cfg(test)]
-mod tests;
-
-pub use stage1::stage1_fast;
-pub use stage2::stage2_deep;
+//! Evaluasi LY-Net v1: HM16-H1536-PW-OB8 stabil + fallback PSQT (Lingyun-1.md §2.3–2.5).
 
 use crate::core::position::board::position::Position;
 use crate::core::position::board::square as sq;
 use crate::core::types::types::*;
 use crate::nn::accum::FinnyTable;
 use crate::nn::model::{LY_H_K, LY_HM16_DIV, LY_HM16_SCALE, LyModel};
-use crate::nn::simd::{pairwise_crelu_dot_1536, screlu_dot1, screlu_vnni_dot1};
-use crate::nn::threat::{extract_threat_vec, king_danger_pair};
-use stage1::{psqt_base_fallback, stage1_fast_inner};
-use stage2::stage2_deep_inner;
+use crate::nn::simd::pairwise_crelu_dot_1536;
+use crate::nn::threat::king_danger_pair;
 
-/// Hasil evaluasi LY-Net v1 dengan head tambahan taktis.
+/// Hasil evaluasi LY-Net v1 (HM16 stabil).
 #[derive(Clone, Copy, Debug)]
 pub struct EvalOut {
     /// Skor evaluasi (centipawn, relatif sisi yang bergerak).
@@ -28,8 +17,6 @@ pub struct EvalOut {
     pub sharpness: i32x,
     /// Ketidakpastian evaluasi statis sigma (0..128).
     pub uncertainty: i32x,
-    /// Skor peluang taktis (centipawn, positif = peluang taktis bagi siap yang bergerak).
-    pub tactical: i32x,
     /// Benar bila evaluasi berhenti di Stage-1 (atau fallback PSQT).
     pub early_exit: boolx,
 }
@@ -40,12 +27,10 @@ impl EvalOut {
             eval: 0,
             sharpness: 0,
             uncertainty: 0,
-            tactical: 0,
             early_exit: TRUE,
         }
     }
 }
-
 
 /// Ambang bahaya: faktor peredaman PSQT saat intensitas serangan raja tinggi.
 const ALPHA_REDAM_MILLI: i32x = 500;
@@ -79,10 +64,11 @@ pub fn king_bucket_for_sq(ks: u32x) -> (usizex, usizex) {
     (mirror, king_bucket(mf, r))
 }
 
+#[allow(dead_code)]
 static ZERO_ACC: [i16x; LY_H_K] = [0; LY_H_K];
 
-/// Evaluasi `pos` dengan EvalCache L2-resident + Stage-1 early-exit (zero-copy akumulator).
-/// Bila model `.ly1` belum dimuat, otomatis jatuh balik ke evaluasi PSQT inti.
+/// Evaluasi `pos` dengan HM16-H1536-PW-OB8 stabil + fallback PSQT.
+/// Bila model `.ly1` belum dimuat atau bukan HM16, otomatis jatuh balik ke evaluasi PSQT inti.
 pub fn evaluate_cascade(
     model: &LyModel,
     finny: &mut FinnyTable,
@@ -97,7 +83,6 @@ pub fn evaluate_cascade(
             eval: pos.score(),
             sharpness: 0,
             uncertainty: 0,
-            tactical: 0,
             early_exit: TRUE,
         };
     }
@@ -116,7 +101,6 @@ pub fn evaluate_cascade(
                 eval: pos.score(),
                 sharpness: 0,
                 uncertainty: 0,
-                tactical: 0,
                 early_exit: TRUE,
             };
         }
@@ -135,15 +119,13 @@ pub fn evaluate_cascade(
         let total = e_us as i64 + e_them as i64 + hm.b_out[ob] as i64;
         let eval_cp = ((total * LY_HM16_SCALE as i64) / LY_HM16_DIV) as i32;
 
-        // HM16 has no auxiliary heads; derive sharpness/uncertainty from king danger
-        // and eval spread between perspectives so search pruning stays calibrated.
+        // HM16 tidak memiliki auxiliary heads; turunkan sharpness/uncertainty dari
+        // bahaya raja dan penyebaran eval antar perspektif agar pruning tetap terkalibrasi.
         let (ds, de) = king_danger_pair(pos);
         let damp = danger_damp_from_pair(ds, de);
         let danger_level = 1000i32 - damp; // 0..=500
         let mut uncertainty = (danger_level as i64 * 128 / 1000) as i32; // 0..=64
-        let spread = (e_us as i64 - e_them as i64).abs()
-            * LY_HM16_SCALE as i64
-            / LY_HM16_DIV;
+        let spread = (e_us as i64 - e_them as i64).abs() * LY_HM16_SCALE as i64 / LY_HM16_DIV;
         uncertainty += (spread.min(128) as i32) / 2; // 0..=64
         uncertainty = uncertainty.clamp(0, 128);
 
@@ -155,105 +137,17 @@ pub fn evaluate_cascade(
             eval: eval_cp.clamp(-SCORE_INF, SCORE_INF),
             sharpness,
             uncertainty,
-            tactical: 0,
             early_exit: TRUE,
         };
         finny.store_eval_cache(pos.key, out);
         return out;
     }
 
-    let us = pos.turn;
-    let them = sq::color_flip(us);
-    let ks_us = pos.king_square(us);
-    let ks_them = pos.king_square(them);
-    let (p_us, p_them) = (us as usizex, them as usizex);
-
-    if ks_us != sq::SQ_NONE {
-        finny.refresh_ks(p_us, ks_us, pos, model);
+    // Model non-HM16 (compact v1, v0 legacy) — tidak didukung lagi, jatuh balik ke PSQT.
+    EvalOut {
+        eval: pos.score(),
+        sharpness: 0,
+        uncertainty: 0,
+        early_exit: TRUE,
     }
-    if ks_them != sq::SQ_NONE {
-        finny.refresh_ks(p_them, ks_them, pos, model);
-    }
-
-    let (ak_s, psqt_cp) = if ks_us != sq::SQ_NONE {
-        let e = finny.entry_ks_ref(p_us, ks_us as usizex);
-        (&e.acc, e.psqt_side / 2)
-    } else {
-        (&ZERO_ACC, psqt_base_fallback(pos, model))
-    };
-    let ak_n = if ks_them != sq::SQ_NONE {
-        &finny.entry_ks_ref(p_them, ks_them as usizex).acc
-    } else {
-        &ZERO_ACC
-    };
-
-    if model.screlu_ob8 {
-        let count = pos.occupied.count_ones() as usizex;
-        let b = (count.saturating_sub(2) / 4).min(7);
-        let e0 = screlu_vnni_dot1(ak_s, &model.w_ob8_simd[b][0]);
-        let e1 = screlu_vnni_dot1(ak_n, &model.w_ob8_simd[b][1]);
-        let raw = e0 + e1 + model.b_l1[b * 2] + model.b_l1[b * 2 + 1];
-        let eval_nn = (raw >> 15) + psqt_cp;
-        let out = EvalOut {
-            eval: eval_nn.clamp(-SCORE_INF, SCORE_INF),
-            sharpness: 0,
-            uncertainty: 0,
-            tactical: 0,
-            early_exit: TRUE,
-        };
-        finny.store_eval_cache(pos.key, out);
-        return out;
-    }
-
-    if model.fast_screlu {
-        let e0 = screlu_dot1(ak_s, &model.w_s1_simd[0][0]);
-        let e1 = screlu_dot1(ak_n, &model.w_s1_simd[1][0]);
-        let raw = e0 + e1 + model.b_s1[0][0] + model.b_s1[1][0];
-        let eval_nn = (raw >> 16) + psqt_cp;
-        let out = EvalOut {
-            eval: eval_nn.clamp(-SCORE_INF, SCORE_INF),
-            sharpness: 0,
-            uncertainty: 0,
-            tactical: 0,
-            early_exit: TRUE,
-        };
-        finny.store_eval_cache(pos.key, out);
-        return out;
-    }
-
-    let (t_cached, damp, eval_fast, sharp_fast, sigma_fast, tac_fast) = if model.w_s1_t_mask == 0 && model.w_s1_tactical_mask == 0 {
-        let (ds, de) = king_danger_pair(pos);
-        let damp = danger_damp_from_pair(ds, de);
-        let (ef, sf, uf, tf) = stage1_fast_inner(model, ak_s, ak_n, psqt_cp, damp, None);
-        (None, damp, ef, sf, uf, tf)
-    } else {
-        let t = extract_threat_vec(pos);
-        let damp = danger_damp_from_pair(t[16], t[17]);
-        let (ef, sf, uf, tf) = stage1_fast_inner(model, ak_s, ak_n, psqt_cp, damp, Some(&t));
-        (Some(t), damp, ef, sf, uf, tf)
-    };
-
-    let m_sigma = margin + sigma_fast;
-    if sharp_fast < sharp_thresh && (eval_fast + m_sigma <= alpha || eval_fast - m_sigma >= beta) {
-        let out = EvalOut {
-            eval: eval_fast,
-            sharpness: sharp_fast,
-            uncertainty: sigma_fast,
-            tactical: tac_fast,
-            early_exit: TRUE,
-        };
-        finny.store_eval_cache(pos.key, out);
-        return out;
-    }
-
-    let mut out = if model.w_film_mask[0] == 0 && model.w_film_mask[1] == 0 {
-        let count = pos.occupied.count_ones() as i32x;
-        stage2_deep_inner(model, ak_s, ak_n, None, count, damp, psqt_cp)
-    } else {
-        let t = t_cached.unwrap_or_else(|| extract_threat_vec(pos));
-        stage2_deep_inner(model, ak_s, ak_n, Some(&t), t[28] + t[29], damp, psqt_cp)
-    };
-    out.tactical += tac_fast;
-    finny.store_eval_cache(pos.key, out);
-    out
 }

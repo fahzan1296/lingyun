@@ -7,45 +7,54 @@ use super::*;
 fn validate_rejects_bad_buffers() {
     assert!(!validate(&[]));
     assert!(!validate(&[0u8; 64]));
-    assert!(!validate(&vec![0u8; LY_FILE_LEN - 1]));
+    assert!(!validate(&vec![0u8; LY_FILE_LEN_HM16 - 1]));
 
-    let model = Box::new(LyModel::empty());
-    let mut buf = model.serialize();
+    // Buat model HM16 valid untuk uji deteksi korupsi.
+    let mut m = LyModel::empty();
+    m.hm16 = Some(Hm16Weights::empty());
+    m.loaded = TRUE;
+    let buf = m.serialize();
+    assert_eq!(buf.len(), LY_FILE_LEN_HM16);
     assert!(validate(&buf));
 
-    buf[0] = b'X';
-    assert!(!validate(&buf));
-    buf[0] = b'L';
+    // Korupsi magic.
+    let mut bad = buf.clone();
+    bad[0] = b'X';
+    assert!(!validate(&bad));
 
-    buf[3] = 2;
-    assert!(!validate(&buf));
-    buf[3] = LY_VERSION;
+    // Korupsi versi.
+    bad[3] = 2;
+    assert!(!validate(&bad));
+    bad[3] = LY_VERSION;
 
-    write_u32(&mut buf, 16, (LY_H_K + 1) as u32);
-    assert!(!validate(&buf));
-    write_u32(&mut buf, 16, LY_H_K as u32);
+    // Korupsi dimensi H (harus LY_HM16_H).
+    write_u32(&mut bad, 16, (LY_HM16_H + 1) as u32x);
+    assert!(!validate(&bad));
+    write_u32(&mut bad, 16, LY_HM16_H as u32x);
 
-    buf[LY_HEADER_LEN] ^= 0xFF;
-    assert!(!validate(&buf));
+    // Korupsi body.
+    bad[LY_HEADER_LEN] ^= 0xFF;
+    assert!(!validate(&bad));
 }
 
 #[test]
 fn serialize_and_load_roundtrip() {
+    let mut hm = Hm16Weights::empty();
+    hm.b_out[0] = 42;
+    hm.w_out[0][0][0] = 123;
+
     let mut src = Box::new(LyModel::empty());
-    src.w_k[7] = 123;
-    src.b_acc[1][42] = -77;
-    src.w_psqt[4][27] = 900;
-    src.b_s1[0][0] = 55;
-    src.b_head[3][2] = 19;
+    src.hm16 = Some(hm);
+    src.loaded = TRUE;
 
     let buf = src.serialize();
+    assert_eq!(buf.len(), LY_FILE_LEN_HM16);
+    assert!(validate(&buf));
+
     let mut dst = Box::new(LyModel::empty());
     assert!(!dst.loaded);
     assert!(load_into(&buf, &mut dst));
     assert!(dst.loaded);
-    assert_eq!(dst.w_k[7], 123);
-    assert_eq!(dst.b_acc[1][42], -77);
-    assert_eq!(dst.w_psqt[4][27], 900);
-    assert_eq!(dst.b_s1[0][0], 55);
-    assert_eq!(dst.b_head[3][2], 19);
+    assert_eq!(dst.hm16.as_deref().unwrap().b_out[0], 42);
+    assert_eq!(dst.hm16.as_deref().unwrap().w_out[0][0][0], 123);
 }

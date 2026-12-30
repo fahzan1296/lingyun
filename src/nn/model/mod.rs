@@ -61,10 +61,6 @@ pub const LY_BODY_LEN: usizex = (2 * LY_F * LY_H_K * 2)
     + (2 * LY_H_K * 2)
     + (6 * 64 * 2)
     + (2 * LY_H_K * LY_OUT * 2)
-    + (2 * LY_OUT * 4)
-    + (LY_T_DIM * LY_OUT * 2)
-    + (2 * LY_T_DIM * LY_H_K * 2)
-    + (2 * LY_T_DIM * 4)
     + (LY_H_K * LY_L1 * 2)
     + (LY_L1 * 4)
     + (LY_L1 * LY_L2 * 2)
@@ -94,30 +90,6 @@ pub struct LyModel {
     pub w_s1: [[[i16x; LY_OUT]; LY_H_K]; 2],
     /// Cache transpos `w_s1` berlayout kontigu `[2][3][H_K]` untuk dot product SIMD Stage-1.
     pub w_s1_simd: [[[i16x; LY_H_K]; LY_OUT]; 2],
-    /// Bitmask dimensi ancaman `ti` yang memiliki bobot `w_film` non-nol per perspektif.
-    pub w_film_mask: [u32x; 2],
-    /// Bitmask dimensi ancaman `ti` yang memiliki bobot `w_s1_t` non-nol.
-    pub w_s1_t_mask: u32x,
-    /// Benar bila bobot Stage-1 head sharpness/uncertainty non-nol untuk perspektif ini.
-    pub w_s1_aux_nonzero: [boolx; 2],
-    /// Pra-jumlah bias FiLM (`sum(b_film[p][0..32])`) per perspektif.
-    pub b_film_sum: [i32x; 2],
-    /// Bias Stage-1 (2 x 3).
-    pub b_s1: [[i32x; LY_OUT]; 2],
-    /// Bobot Stage-1 dari vektor ancaman T (T_DIM x OUT).
-    pub w_s1_t: [[i16x; LY_OUT]; LY_T_DIM],
-    /// Bobot linear Stage-1 dari vektor ancaman T ke head taktis (T_DIM).
-    pub w_s1_tactical: [i16x; LY_T_DIM],
-    /// Bitmask dimensi ancaman `ti` yang memiliki bobot `w_s1_tactical` non-nol.
-    pub w_s1_tactical_mask: u32x,
-    /// Bobot head taktis Stage-2 dari aktivasi L2 per zona fase (L2 x PHASE_ZONES).
-    pub w_head_tactical: [[i16x; LY_PHASE_ZONES]; LY_L2],
-    /// Bias head taktis Stage-2 per zona fase (PHASE_ZONES).
-    pub b_head_tactical: [i32x; LY_PHASE_ZONES],
-    /// Matriks Affine FiLM gamma/beta (2 x T_DIM x H_K).
-    pub w_film: [[[i16x; LY_H_K]; LY_T_DIM]; 2],
-    /// Bias Affine FiLM (2 x T_DIM).
-    pub b_film: [[i32x; LY_T_DIM]; 2],
     /// Lapisan L1 (512 aktivasi berpasangan -> 64).
     pub w_l1: [[i16x; LY_L1]; LY_H_K],
     /// Cache bobot L1 berpasangan `[256][128]` untuk `_mm512_madd_epi16` / `_mm256_madd_epi16`.
@@ -136,15 +108,7 @@ pub struct LyModel {
     pub w_head: [[[i16x; LY_OUT]; LY_PHASE_ZONES]; LY_L2],
     /// Bias triple-head (4 zona x 3).
     pub b_head: [[i32x; LY_OUT]; LY_PHASE_ZONES],
-    /// Benar bila bobot Stage-1/Stage-2 memakai shift fixed-point v1.
-    pub q_scaled: boolx,
-    /// Benar bila model memakai jalur cepat Bullet-style SCReLU langsung pada akumulator.
-    pub fast_screlu: boolx,
-    /// Benar bila model memakai jalur cepat SCReLU 8 Output Phase Buckets (`w_ob8_simd`).
-    pub screlu_ob8: boolx,
-    /// Benar bila model memakai 4 King Input Buckets (`LY_FLAG_KB4`, `w_k` berkapasitas 4x).
-    pub kb4: boolx,
-    /// Bobot arsitektur preview `HM16-H1536-PW-OB8` (`LY_FLAG_HM16_PW`, 36,03 MiB).
+    /// Bobot arsitektur stabil `HM16-H1536-PW-OB8` (`LY_FLAG_HM16_PW`, 36,03 MiB).
     pub hm16: Option<Box<Hm16Weights>>,
     /// Apakah model berhasil dimuat dan valid.
     pub loaded: boolx,
@@ -179,13 +143,12 @@ impl LyModel {
         unsafe { &*(self.w_k.as_ptr().add(base) as *const [i16x; LY_H_K]) }
     }
 
-    /// Baris bobot fitur untuk `(persp, king_bucket, fk)` yang mendukung 1-bucket maupun KB4.
+    /// Baris bobot fitur untuk `(persp, king_bucket, fk)`.
     #[inline(always)]
-    pub fn feature_row_kb(&self, persp: usizex, kb: usizex, fk: usizex) -> &[i16x; LY_H_K] {
-        let bucket = if self.kb4 { kb } else { 0 };
-        let base = ((bucket * 2 + persp) * LY_F + fk) * LY_H_K;
+    pub fn feature_row_kb(&self, _persp: usizex, _kb: usizex, fk: usizex) -> &[i16x; LY_H_K] {
+        let base = fk * LY_H_K;
         debug_assert!(base + LY_H_K <= self.w_k.len());
-        // SAFETY: `bucket < 4` saat `kb4` (len = 4*2*LY_F*LY_H_K), atau `0` saat 1-bucket.
+        // SAFETY: `fk < LY_F` (768), dan `w_k.len() >= 2 * LY_F * LY_H_K`.
         unsafe { &*(self.w_k.as_ptr().add(base) as *const [i16x; LY_H_K]) }
     }
 
@@ -197,16 +160,6 @@ impl LyModel {
             w_psqt: [[0; 64]; 6],
             w_s1: [[[0; LY_OUT]; LY_H_K]; 2],
             w_s1_simd: [[[0; LY_H_K]; LY_OUT]; 2],
-            w_film_mask: [0; 2],
-            w_s1_t_mask: 0,
-            w_s1_aux_nonzero: [FALSE; 2],
-            b_film_sum: [0; 2],
-            w_s1_t: [[0; LY_OUT]; LY_T_DIM],
-            w_s1_tactical: [0; LY_T_DIM],
-            w_s1_tactical_mask: 0,
-            b_s1: [[0; LY_OUT]; 2],
-            w_film: [[[0; LY_H_K]; LY_T_DIM]; 2],
-            b_film: [[0; LY_T_DIM]; 2],
             w_l1: [[0; LY_L1]; LY_H_K],
             w_l1_pair: Box::new([[0; LY_L1 * 2]; LY_H_K / 2]),
             w_ob8_simd: Box::new([[[0; LY_H_K]; 2]; 8]),
@@ -216,12 +169,6 @@ impl LyModel {
             b_l2: [0; LY_L2],
             w_head: [[[0; LY_OUT]; LY_PHASE_ZONES]; LY_L2],
             b_head: [[0; LY_OUT]; LY_PHASE_ZONES],
-            w_head_tactical: [[0; LY_PHASE_ZONES]; LY_L2],
-            b_head_tactical: [0; LY_PHASE_ZONES],
-            q_scaled: FALSE,
-            fast_screlu: FALSE,
-            screlu_ob8: FALSE,
-            kb4: FALSE,
             hm16: None,
             loaded: FALSE,
         }

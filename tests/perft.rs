@@ -102,10 +102,7 @@ fn perft_kpk_won_white_to_move() {
     let cases = [(1, 7u64), (2, 40), (3, 309)];
     for (depth, expected) in cases {
         let mut pos = Position::new();
-        assert!(fen::parse(
-            &mut pos,
-            b"8/8/4k3/3P4/4K3/8/8/8 w - - 0 1",
-        ));
+        assert!(fen::parse(&mut pos, b"8/8/4k3/3P4/4K3/8/8/8 w - - 0 1",));
         assert_eq!(movegen::perft(&mut pos, depth), expected);
     }
 }
@@ -115,10 +112,7 @@ fn perft_kpk_drawn_black_to_move() {
     let cases = [(1, 5u64), (2, 36), (3, 149)];
     for (depth, expected) in cases {
         let mut pos = Position::new();
-        assert!(fen::parse(
-            &mut pos,
-            b"8/4k3/3P4/4K3/8/8/8/8 b - - 0 1",
-        ));
+        assert!(fen::parse(&mut pos, b"8/4k3/3P4/4K3/8/8/8/8 b - - 0 1",));
         assert_eq!(movegen::perft(&mut pos, depth), expected);
     }
 }

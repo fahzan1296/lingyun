@@ -3,7 +3,7 @@
 use crate::core::types::types::*;
 use crate::sprt::game::{EngineConfig, play_game};
 use crate::sprt::stat::{
-    estimate_elo, sprt_bounds, update_llr, GameResult, SprtConfig, SprtDecision,
+    GameResult, SprtConfig, SprtDecision, estimate_elo, sprt_bounds, update_llr,
 };
 
 /// Hasil akhir SPRT.

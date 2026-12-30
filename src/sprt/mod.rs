@@ -7,9 +7,9 @@ pub mod harness;
 pub mod stat;
 
 pub use game::{EngineConfig, GameStatus, play_game};
-pub use harness::{SprtHarness, SprtResult};
 pub use harness::OPENING_BOOK;
+pub use harness::{SprtHarness, SprtResult};
 pub use stat::{
-    estimate_elo, expected_score, GameResult, llr_delta, SprtConfig, SprtDecision, sprt_bounds,
+    GameResult, SprtConfig, SprtDecision, estimate_elo, expected_score, llr_delta, sprt_bounds,
     update_llr,
 };

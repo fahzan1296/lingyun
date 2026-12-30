@@ -78,11 +78,7 @@ pub fn llr_delta(result: GameResult, config: &SprtConfig) -> f64 {
 
 /// Perbarui LLR dan cek batas. Mengembalikan (new_llr, decision).
 #[inline(always)]
-pub fn update_llr(
-    llr: f64,
-    result: GameResult,
-    config: &SprtConfig,
-) -> (f64, SprtDecision) {
+pub fn update_llr(llr: f64, result: GameResult, config: &SprtConfig) -> (f64, SprtDecision) {
     let (lower, upper) = sprt_bounds(config);
     let new_llr = llr + llr_delta(result, config);
     let decision = if new_llr >= upper {

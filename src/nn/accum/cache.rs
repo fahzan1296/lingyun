@@ -8,12 +8,11 @@ use crate::nn::eval::EvalOut;
 pub(super) const EVAL_CACHE_SIZE: usizex = 16_384;
 const EVAL_CACHE_MASK: usizex = EVAL_CACHE_SIZE - 1;
 
-/// Bit penanda pada `sharp` untuk membedakan hasil Stage-2 (berlaku untuk semua window)
-/// dari hasil Stage-1 early-exit (hanya berlaku bila memenuhi ambang window saat ini).
+/// Bit penanda pada `sharp` untuk membedakan hasil HM16 (deep) dari fallback PSQT.
 const CACHE_DEEP_BIT: i16x = 0x4000;
 const CACHE_VAL_MASK: i16x = 0x0FFF;
 
-/// Satu entri cache evaluasi statis 32 byte (termasuk head taktis).
+/// Satu entri cache evaluasi statis 32 byte.
 #[repr(C, align(16))]
 #[derive(Clone, Copy)]
 pub(super) struct EvalCacheEntry {
@@ -21,8 +20,6 @@ pub(super) struct EvalCacheEntry {
     eval: i32x,
     sharp: i16x,
     uncert: i16x,
-    /// Skor taktis (centipawn).
-    tactical: i32x,
 }
 
 impl EvalCacheEntry {
@@ -32,14 +29,13 @@ impl EvalCacheEntry {
             eval: 0,
             sharp: 0,
             uncert: 0,
-            tactical: 0,
         }
     }
 }
 
 impl FinnyTable {
     /// Periksa EvalCache untuk `key`: mengembalikan `Some(EvalOut)` hanya jika 100% ekuivalen
-    /// dengan `evaluate_cascade` (Stage-2 untuk semua window, atau Stage-1 yang tetap lolos early-exit).
+    /// dengan `evaluate_cascade`.
     #[inline(always)]
     pub fn probe_eval_cache(
         &self,
@@ -63,7 +59,6 @@ impl FinnyTable {
                 eval: e.eval,
                 sharpness: sharp,
                 uncertainty: uncert,
-                tactical: e.tactical,
                 early_exit: FALSE,
             });
         }
@@ -73,14 +68,13 @@ impl FinnyTable {
                 eval: e.eval,
                 sharpness: sharp,
                 uncertainty: uncert,
-                tactical: e.tactical,
                 early_exit: TRUE,
             });
         }
         None
     }
 
-    /// Simpan hasil evaluasi ke EvalCache. Tidak menimpa entri Stage-2 untuk key sama dengan Stage-1.
+    /// Simpan hasil evaluasi ke EvalCache.
     #[inline(always)]
     pub fn store_eval_cache(&mut self, key: u64x, out: EvalOut) {
         if key == 0 {
@@ -101,7 +95,6 @@ impl FinnyTable {
             eval: out.eval,
             sharp: sharp_packed,
             uncert: out.uncertainty as i16x,
-            tactical: out.tactical,
         };
     }
 }

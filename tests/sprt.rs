@@ -3,8 +3,8 @@
 use lingyun::sprt::game::{EngineConfig, play_game};
 use lingyun::sprt::harness::SprtHarness;
 use lingyun::sprt::stat::{
-    estimate_elo, expected_score, llr_delta, sprt_bounds, update_llr, GameResult, SprtConfig,
-    SprtDecision,
+    GameResult, SprtConfig, SprtDecision, estimate_elo, expected_score, llr_delta, sprt_bounds,
+    update_llr,
 };
 
 #[test]
@@ -32,7 +32,10 @@ fn sprt_llr_delta_signs() {
     let draw_delta = llr_delta(GameResult::Draw, &config);
     let loss_delta = llr_delta(GameResult::Loss, &config);
     assert!(win_delta > 0.0, "win should increase LLR");
-    assert!((draw_delta - 0.0).abs() < 1e-12, "draw should not change LLR");
+    assert!(
+        (draw_delta - 0.0).abs() < 1e-12,
+        "draw should not change LLR"
+    );
     assert!(loss_delta < 0.0, "loss should decrease LLR");
 }
 
@@ -139,7 +142,9 @@ fn sprt_harness_runs_without_panic() {
     let result = harness.run();
     assert_eq!(result.games, 20);
     assert_eq!(result.wins + result.draws + result.losses, result.games);
-    assert!(result.decision == SprtDecision::Continue
-        || result.decision == SprtDecision::AcceptH0
-        || result.decision == SprtDecision::AcceptH1);
+    assert!(
+        result.decision == SprtDecision::Continue
+            || result.decision == SprtDecision::AcceptH0
+            || result.decision == SprtDecision::AcceptH1
+    );
 }

@@ -1,11 +1,11 @@
-//! Pembangunan cache layout SIMD (`w_s1_simd`, `w_l1_pair`, `w_l2_pair`, mask)
+//! Pembangunan cache layout SIMD (`w_s1_simd`, `w_l1_pair`, `w_l2_pair`) dari bobot utama
 //! dan generator model sintetis untuk pengujian & benchmark LY-Net v1.
 
-use super::{LY_H_K, LY_L1, LY_L2, LY_OUT, LY_T_DIM, LyModel};
+use super::{LY_H_K, LY_L1, LY_L2, LY_OUT, LyModel};
 use crate::core::types::types::*;
 
 impl LyModel {
-    /// Bangun ulang seluruh cache layout SIMD (`w_s1_simd`, `w_l1_pair`, `w_l2_pair`, mask) dari bobot utama.
+    /// Bangun ulang cache layout SIMD (`w_s1_simd`, `w_l1_pair`, `w_l2_pair`) dari bobot utama.
     #[allow(clippy::needless_range_loop)]
     pub fn rebuild_simd_cache(&mut self) {
         for p in 0..2 {
@@ -14,37 +14,7 @@ impl LyModel {
                     self.w_s1_simd[p][o][h] = self.w_s1[p][h][o];
                 }
             }
-            let mut mask: u32x = 0;
-            for (ti, row) in self.w_film[p].iter().enumerate() {
-                if row[LY_H_K / 2..].iter().any(|&v| v != 0) {
-                    mask |= 1u32 << ti;
-                }
-            }
-            self.w_film_mask[p] = mask;
-            let mut bsum: i32x = 0;
-            for ti in 0..LY_T_DIM {
-                bsum += self.b_film[p][ti];
-            }
-            self.b_film_sum[p] = bsum;
-            self.w_s1_aux_nonzero[p] = self.w_s1_simd[p][1].iter().any(|&v| v != 0)
-                || self.w_s1_simd[p][2].iter().any(|&v| v != 0);
         }
-
-        let mut s1_t_mask: u32x = 0;
-        for (ti, row) in self.w_s1_t.iter().enumerate() {
-            if row[0] != 0 || row[1] != 0 || row[2] != 0 {
-                s1_t_mask |= 1u32 << ti;
-            }
-        }
-        self.w_s1_t_mask = s1_t_mask;
-        let mut s1_tact_mask: u32x = 0;
-        for (ti, &w) in self.w_s1_tactical.iter().enumerate() {
-            if w != 0 {
-                s1_tact_mask |= 1u32 << ti;
-            }
-        }
-        self.w_s1_tactical_mask = s1_tact_mask;
-
 
         for b in 0..8 {
             for p in 0..2 {

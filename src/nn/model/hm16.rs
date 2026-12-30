@@ -160,10 +160,6 @@ pub(super) fn load_hm16(data: &[u8x], model: &mut LyModel) -> boolx {
     read_i32(data, &mut off, &mut hm.b_out);
     debug_assert_eq!(off, LY_FILE_LEN_HM16);
     model.hm16 = Some(hm);
-    model.q_scaled = FALSE;
-    model.fast_screlu = FALSE;
-    model.screlu_ob8 = TRUE;
-    model.kb4 = FALSE;
     model.loaded = TRUE;
     TRUE
 }
@@ -181,7 +177,6 @@ fn read_i32(data: &[u8x], off: &mut usizex, dst: &mut [i32x]) {
         *off += 4;
     }
 }
-
 
 #[cfg(test)]
 mod tests {

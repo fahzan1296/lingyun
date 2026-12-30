@@ -101,26 +101,7 @@ pub fn load_v0(data: &[u8x], model: &mut LyModel) -> boolx {
     if data.len() < s1_off + 12704 {
         return FALSE;
     }
-    // w[3][1056] f32; w[:, 0..1024] == 0 (qsearch bersih) -> w_s1 perspektif nol.
-    for persp in model.w_s1.iter_mut() {
-        for h in persp.iter_mut() {
-            for oo in h.iter_mut() {
-                *oo = 0;
-            }
-        }
-    }
-    for t in 0..LY_T_DIM {
-        for oo in 0..LY_OUT {
-            let v = f32le(data, s1_off + (oo * 1056 + 1024 + t) * 4);
-            model.w_s1_t[t][oo] = q_i16(v);
-        }
-    }
     let b_off = s1_off + 3 * 1056 * 4;
-    for oo in 0..LY_OUT {
-        let v = f32le(data, b_off + oo * 4);
-        model.b_s1[0][oo] = q_i32(v);
-        model.b_s1[1][oo] = 0;
-    }
     let tau_off = b_off + 3 * 4;
     model.v0_tau_sharp = f32le(data, tau_off).round() as i32x;
     model.v0_margin_base = f32le(data, tau_off + 4).round() as i32x;
@@ -130,16 +111,8 @@ pub fn load_v0(data: &[u8x], model: &mut LyModel) -> boolx {
     let film_off: usizex = 4732360;
     if data.len() < film_off + 67584 {
         return FALSE;
-    }
-    // w_gamma[256][32] -> w_film[p][ti][256+i] (gamma), w_beta[256][32] -> [0..256] (beta).
     for p in 0..2 {
         for i in 0..256 {
-            for t in 0..32 {
-                let g = f32le(data, film_off + (i * 32 + t) * 4);
-                model.w_film[p][t][256 + i] = q_i16(g);
-                let bt = f32le(data, film_off + 32768 + 1024 + (i * 32 + t) * 4);
-                model.w_film[p][t][i] = q_i16(bt);
-            }
             let bg = f32le(data, film_off + 32768 + i * 4);
             model.v0_b_gamma[p][i] = q_i32(bg);
             let bb = f32le(data, film_off + 32768 + 1024 + 32768 + i * 4);
