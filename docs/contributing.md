@@ -6,7 +6,13 @@ permalink: /contributing/
 
 # Contributing
 
-See [`CONTRIBUTING.md`](https://github.com/fahzan1296/lingyun/blob/master/CONTRIBUTING.md) for full details.
+## Table of Contents
+
+- [Workflow](#workflow)
+- [Rust Rules](#rust-rules)
+- [Testing](#testing)
+
+---
 
 ## Workflow
 

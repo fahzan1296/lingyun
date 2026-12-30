@@ -6,7 +6,14 @@ permalink: /uci/
 
 # UCI Reference
 
-Lingyun follows the [UCI (Universal Chess Interface)](https://en.wikipedia.org/wiki/Universal_Chess_Interface) protocol.
+## Table of Contents
+
+- [Run the Engine](#run-the-engine)
+- [UCI Commands](#uci-commands)
+- [Engine Options](#engine-options)
+- [Example Session](#example-session)
+
+---
 
 ## Run the Engine
 
@@ -31,7 +38,7 @@ cargo run --release --
 | `bench [depth] [threads]` | Benchmark |
 | `quit` | Exit |
 
-## Engine Options (`setoption`)
+## Engine Options
 
 | Option | Type | Default | Description |
 |---|---|---|---|
