@@ -6,7 +6,6 @@ use crate::core::types::types::*;
 use crate::nn::accum::FinnyTable;
 use crate::nn::model::{LY_H_K, LY_HM16_DIV, LY_HM16_SCALE, LyModel};
 use crate::nn::simd::pairwise_crelu_dot_1536;
-use crate::nn::threat::king_danger_pair;
 
 /// Hasil evaluasi LY-Net v1 (HM16 stabil).
 #[derive(Clone, Copy, Debug)]
@@ -30,16 +29,6 @@ impl EvalOut {
             early_exit: TRUE,
         }
     }
-}
-
-/// Ambang bahaya: faktor peredaman PSQT saat intensitas serangan raja tinggi.
-const ALPHA_REDAM_MILLI: i32x = 500;
-
-/// Faktor peredaman bahaya dari pasangan intensitas serangan raja (skala 1000 = 1.0).
-#[inline(always)]
-pub(super) fn danger_damp_from_pair(danger_self: i32x, danger_enemy: i32x) -> i32x {
-    let max_danger = danger_self.clamp(0, 64).max(danger_enemy.clamp(0, 64));
-    1000 - (ALPHA_REDAM_MILLI * max_danger / 64)
 }
 
 /// Zona raja (king bucket, 0..12) dari petak raja yang sudah dicerminkan ke sisi kiri.
@@ -119,24 +108,11 @@ pub fn evaluate_cascade(
         let total = e_us as i64 + e_them as i64 + hm.b_out[ob] as i64;
         let eval_cp = ((total * LY_HM16_SCALE as i64) / LY_HM16_DIV) as i32;
 
-        // HM16 tidak memiliki auxiliary heads; turunkan sharpness/uncertainty dari
-        // bahaya raja dan penyebaran eval antar perspektif agar pruning tetap terkalibrasi.
-        let (ds, de) = king_danger_pair(pos);
-        let damp = danger_damp_from_pair(ds, de);
-        let danger_level = 1000i32 - damp; // 0..=500
-        let mut uncertainty = (danger_level as i64 * 128 / 1000) as i32; // 0..=64
-        let spread = (e_us as i64 - e_them as i64).abs() * LY_HM16_SCALE as i64 / LY_HM16_DIV;
-        uncertainty += (spread.min(128) as i32) / 2; // 0..=64
-        uncertainty = uncertainty.clamp(0, 128);
-
-        let mut sharpness = (danger_level as i64 * 128 / 1000) as i32; // 0..=64
-        sharpness += (spread.min(128) as i32) / 4; // 0..=32
-        sharpness = sharpness.clamp(0, 128);
-
+        // Kalibrasi netral pengganti head aux yang sudah dipensiunkan agar gerbang pruning/LMR stabil.
         let out = EvalOut {
             eval: eval_cp.clamp(-SCORE_INF, SCORE_INF),
-            sharpness,
-            uncertainty,
+            sharpness: 7,
+            uncertainty: 23,
             early_exit: TRUE,
         };
         finny.store_eval_cache(pos.key, out);
