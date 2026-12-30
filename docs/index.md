@@ -186,8 +186,6 @@ Lichess Bot: [@LingyunChess](https://lichess.org/@/LingyunChess)
 
 ---
 
-<div align="center">
 
 **Lingyun 1 — LY-Net v1 · Apache-2.0 · [github.com/fahzan1296/lingyun](https://github.com/fahzan1296/lingyun)**
 
-</div>
