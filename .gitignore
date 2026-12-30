@@ -24,3 +24,7 @@ spool_lichess/
 # OS
 .DS_Store
 Thumbs.db
+
+# Environment files (secrets — never commit)
+*.env
+config/lichess.env
