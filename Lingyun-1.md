@@ -2,26 +2,30 @@
 
 > **LY-Net v1** — *Threat-Aware Affine FiLM + Triple-Head Cascade*
 >
-> Format: `.ly1` · Magic: `LY1` · ~18.9M parameters · ~36 MiB
+> Format: `.ly1` · Magic: `LY1` · Schema: v1
 
 ---
 
 ## Table of Contents
 
-1. [Design Philosophy](#1-design-philosophy)
-2. [Network Architecture](#2-network-architecture)
-3. [Model Format (`.ly1`)](#3-model-format-ly1)
-4. [Training Methodology](#4-training-methodology)
-5. [Self-Correction](#5-self-correction)
-6. [Search & Playing Style](#6-search--playing-style)
+1. [Overview](#1-overview)
+2. [Model Formats](#2-model-formats)
+3. [Network Architecture](#3-network-architecture)
+4. [Evaluation Pipeline](#4-evaluation-pipeline)
+5. [Threat Signal Vector](#5-threat-signal-vector)
+6. [Self-Correction](#6-self-correction)
+7. [Search & Playing Style](#7-search--playing-style)
+8. [Quick Reference](#8-quick-reference)
 
 ---
 
-## 1. Design Philosophy
+## 1. Overview
 
-Lingyun 1 is built from scratch as an independent entity with four core philosophical pillars:
+Lingyun 1 is a UCI chess engine built in Rust (edition 2024, `std` only) with a custom neural network evaluation architecture — **LY-Net v1**.
 
-| Pillar | Description |
+### Core Design Principles
+
+| Principle | Description |
 |---|---|
 | **Measured Tactical Aggression** | Evaluates material sacrifices, direct king attacks, and asymmetric dynamics clearly — bold without being reckless |
 | **Tiered Evaluation Efficiency** | Separates computational load between quiet and critical positions adaptively |
@@ -30,45 +34,121 @@ Lingyun 1 is built from scratch as an independent entity with four core philosop
 
 ### Five Structural Characteristics
 
-Modern chess evaluation networks tend to play too materialistically or respond slowly to sacrifices because the final score is dominated by linear piece-value summation. Conversely, overly large networks waste training data and slow down deep tree search.
-
-LY-Net v1 resolves this tension through five structural characteristics:
-
-1. **Two-Stage Cascade** — Quiet positions are answered by a fast path (Stage-1); sharp, critical, or sacrifice-heavy positions are forwarded to a deep path (Stage-2)
-2. **Continuous Threat Contextualization** — Instead of splitting into multiple sub-models by material thresholds (which fragments training data and causes score jumps), LY-Net v1 uses a single shared core network modulated smoothly by board threat signals (Affine FiLM)
-3. **Natural Quadratic Interaction** — Through Pairwise SCReLU activation, the network naturally captures piece synergy (e.g., active minor piece + damaged opponent pawn shield) without excessive layer depth
-4. **Danger-Damped Material Bias** — Base material score (PSQT) is automatically dampened when king attack intensity rises, giving non-linear evaluation room to assess sacrifice compensation objectively
-5. **Triple-Head Output** — Beyond evaluating who is winning (`eval`), the network measures position sharpness (`sharpness`) and its own evaluation uncertainty (`uncertainty`)
+1. **Two-Stage Cascade** — Quiet positions answered by fast path (Stage-1); sharp/critical/sacrifice positions forwarded to deep path (Stage-2)
+2. **Continuous Threat Contextualization** — Single shared core network modulated smoothly by board threat signals (Affine FiLM), instead of splitting into sub-models by material thresholds
+3. **Natural Quadratic Interaction** — Pairwise SCReLU activation captures piece synergy without excessive layer depth
+4. **Danger-Damped Material Bias** — Base material score (PSQT) automatically dampened when king attack intensity rises
+5. **Triple-Head Output** — `eval` (win-draw-loss), `sharpness` (position sharpness), `uncertainty` (evaluation confidence)
 
 ---
 
-## 2. Network Architecture
+## 2. Model Formats
 
-### 2.1 Board Representation & King-Relative Accumulator
+The `.ly1` format supports two model variants, selected by header flags:
 
-The network views the board from two perspectives (side to move and opponent) through a pair of accumulators relative to each king's position:
+### 2.1 Standard (Compact) — `LY_FILE_LEN` (~1.72 MiB)
 
-| Component | Value | Description |
+| Property | Value |
+|---|---|
+| King Buckets | 12 |
+| Feature Space | 768 (12 pieces × 64 squares) |
+| Accumulator Width | 512 per perspective |
+| Threat Vector | 32 dimensions |
+| Hidden Layers | L1=64, L2=32 |
+| Output Zones | 4 (smooth phase) |
+| Outputs | 3 (eval, sharpness, uncertainty) |
+| Quantization | i8 weights, i16 accumulator, f32 layers |
+| Checksum | FNV-1a 32-bit |
+
+### 2.2 HM16-H1536-PW-OB8 (Extended) — `LY_FILE_LEN_HM16` (~36.03 MiB)
+
+The variant used by the actual model file (`lingyun-model.ly1`):
+
+| Property | Value |
+|---|---|
+| King Buckets | 16 (Horizontal Mirror) |
+| Feature Space | 768 (12 pieces × 64 squares) |
+| Accumulator Width | 1536 per perspective |
+| Pairwise Pairs | 768 (1536 / 2) |
+| Output Buckets | 8 (phase-based) |
+| Total Parameters | ~18.9M |
+| Quantization | i16 weights, i16 accumulator, i16 output |
+| Activation | Pairwise ClippedReLU (QA=255) |
+| Output Scale | QB=64, DIV=32512 |
+| Eval Scale | 400 cp (matches `--cp-norm 400.0`) |
+| Checksum | FNV-1a 32-bit |
+
+### 2.3 Header Structure (64 bytes)
+
+| Offset | Size | Field |
 |---|---|---|
-| Feature Space ($F$) | 768 | Encodes all 12 piece types × 64 squares relative to king position |
-| King Buckets ($KB$) | 12 | Board mirrored horizontally so king is always on the left (files `a`–`d`) |
-| Accumulator Width ($H_K$) | 512 | Compact yet dense representation per perspective, updated incrementally |
-| Finny Table | 48 entries | Memory-based delta refresh when king changes zone or crosses mirror axis |
+| 0 | 3 | Magic `LY1` |
+| 3 | 1 | Schema version (1) |
+| 4 | 4 | File length (u32 LE) |
+| 8 | 4 | King Buckets (12 or 16) |
+| 12 | 4 | Feature space (768) |
+| 16 | 4 | Accumulator width (512 or 1536) |
+| 20 | 4 | Threat dimension (32) |
+| 24 | 4 | L1 width (64) |
+| 28 | 4 | L2 width (32) |
+| 32 | 4 | Phase zones (4) |
+| 36 | 4 | Outputs (3) |
+| 40 | 4 | Q-scale (256) |
+| 44 | 4 | Checksum (FNV-1a) |
+| 48 | 4 | Flags (bitmask) |
+| 52 | 12 | Reserved |
 
-**King Bucket Mapping (12 zones):**
+### 2.4 Header Flags
+
+| Flag | Bit | Value | Description |
+|---|---|---|---|
+| `LY_FLAG_QSCALED` | 0 | 1 | Fixed-point weight shift (S1>>16, L1>>6, L2>>6, Head>>12) |
+| `LY_FLAG_FAST_SCRELU` | 1 | 2 | Bullet-style SCReLU directly on accumulator |
+| `LY_FLAG_SCRELU_OB8` | 2 | 4 | SCReLU with 8 Output Phase Buckets (VNNI i16) |
+| `LY_FLAG_KB4` | 3 | 8 | 4 King Input Buckets (preview) |
+| `LY_FLAG_HM16_PW` | 4 | 16 | 16 King Buckets HM + Shared FT 1536 + Pairwise CReLU + OB8 |
+
+### 2.5 Loading
+
+The loader (`decode::load_into`) tries formats in order:
+
+1. **Compact** — validates `LY_FILE_LEN` or `LY_FILE_LEN_KB4` with FNV-1a checksum
+2. **Extended (HM16)** — validates `LY_FILE_LEN_HM16` with FNV-1a checksum
+3. **v0 (legacy)** — 40-byte header, `i8`/`f32` blocks, FNV-1a checksum
+
+If no model is loaded, the engine falls back to PSQT-only evaluation.
+
+---
+
+## 3. Network Architecture
+
+### 3.1 Board Representation & King-Relative Accumulator
+
+The network views the board from two perspectives (side to move and opponent) through accumulators relative to each king's position:
+
+| Component | Standard | HM16 | Description |
+|---|---|---|---|
+| Feature Space ($F$) | 768 | 768 | 12 piece types × 64 squares relative to king |
+| King Buckets ($KB$) | 12 | 16 | Board mirrored horizontally so king is always on files `a`–`d` |
+| Accumulator Width ($H$) | 512 | 1536 | Representation per perspective, updated incrementally |
+| Finny Table | 128 entries | 64 entries | Memory-based delta refresh when king changes zone |
+
+**King Bucket Mapping (Standard, 12 zones):**
 
 | Rows | Zones | Description |
 |---|---|---|
-| Row 1 | 4 separate | Precise king position: `a1`, `b1`, `c1`, `d1` (short/long castling, corner) |
+| Row 1 | 4 separate | Precise king position: `a1`, `b1`, `c1`, `d1` |
 | Row 2 | 4 separate | Fianchetto defense and early king movement: `a2`, `b2`, `c2`, `d2` |
 | Rows 3–4 | 2 combined | Wing (`a`–`b`) vs center (`c`–`d`) |
 | Rows 5–8 | 2 combined | Active area and endgame: wing (`a`–`b`) vs center (`c`–`d`) |
 
-**Finny Table Refresh:** When the king changes zone or crosses the mirror axis (e.g., during castling), the network does not recompute the entire board from scratch. Instead, it computes only the piece deltas compared to the last stored state for the `[perspective][mirror][king zone]` pair. This guarantees 100% identical results to full computation while cutting workload when the king moves.
+**HM16 King Buckets (16):** Horizontal mirror with 16 zones for finer king-position resolution.
 
-### 2.2 Threat Signal Vector ($T[32]$)
+**Finny Table Refresh:** When the king changes zone or crosses the mirror axis (e.g., during castling), the network computes only piece deltas compared to the last stored state. This guarantees 100% identical results to full computation while cutting workload.
 
-Before main evaluation, a lightweight extractor reads 32 dimensions of tactical conditions directly from the board configuration. Signals are symmetric for both sides:
+### 3.2 Threat Signal Vector ($T[32]$)
+
+A lightweight extractor reads 32 dimensions of tactical conditions directly from the board configuration. Signals are symmetric for both sides:
 
 | Signal Group | Dims | What It Captures |
 |---|---|---|
@@ -83,7 +163,7 @@ Before main evaluation, a lightweight extractor reads 32 dimensions of tactical 
 | Piece Activity & Passed Pawns | 4 | Passed pawns (rows 5–7) and heavy piece penetration to rows 7/8 |
 | Phase & Board Tension | 4 | Non-pawn phase, active piece count, capture tension, bishop pair |
 
-### 2.3 Stage-1: Threat-Aware Fast Early-Exit
+### 3.3 Stage-1: Fast Early-Exit
 
 The fast path combines both accumulator perspectives with the threat vector $T[32]$ through a lightweight linear projection to produce three initial estimates: `eval_fast`, `sharp_fast`, and `sigma_fast`.
 
@@ -95,31 +175,29 @@ with adaptive uncertainty-based safety margin:
 
 $$M(\sigma) = M_{\text{base}} + k_\sigma \cdot \text{sigma\_fast}$$
 
-By including threat signals and uncertainty from Stage-1, positions with sudden attack or sacrifice potential are not incorrectly pruned.
-
-### 2.4 Stage-2: Full Affine FiLM + Pairwise SCReLU + Triple-Head
+### 3.4 Stage-2: Full Affine FiLM + Pairwise SCReLU + Triple-Head
 
 Positions passing to Stage-2 are processed through the full non-linear interaction chain:
 
 1. **Affine FiLM Modulation** — The perspective-adjusted threat vector $T^{(p)}$ is projected into scale ($\gamma^{(p)}$) and shift ($\beta^{(p)}$) factors. These dynamically change accumulator neuron sensitivity based on board danger level.
 
-2. **Pairwise SCReLU Activation** — The first half of the accumulator ($a^{(p)}_{0..255}$) is multiplied pairwise with the second half ($a^{(p)}_{256..511}$) modulated by Affine FiLM (with scale bound $Q$):
+2. **Pairwise SCReLU Activation** — The first half of the accumulator is multiplied pairwise with the second half modulated by Affine FiLM (with scale bound $Q$):
 
    $$z^{(p)}_i = \frac{\text{clamp}\!\left(a^{(p)}_i,\, 0,\, Q\right) \cdot \text{clamp}\!\left(\frac{(Q + \gamma^{(p)}_i) \cdot a^{(p)}_{i+256}}{Q} + \beta^{(p)}_i,\, 0,\, Q\right)}{Q}$$
 
-   Results from both perspectives are combined into a sparse 512-dimensional activation vector.
+   Results from both perspectives are combined into a sparse activation vector.
 
-3. **Shared Hidden Layers (`512 → 64 → 32`):**
-   - **L1** (64 neurons) is **shared** across all game phases, receiving 100% of gradients from all training data. Zero-valued activations are skipped in small blocks for fast inference.
-   - **L2** (32 neurons) summarizes high-level spatial interactions before the output layer.
+3. **Shared Hidden Layers (`512 → 64 → 32` or `1536 → 768 → ...`):**
+   - **L1** is **shared** across all game phases, receiving 100% of gradients from all training data. Zero-valued activations are skipped in small blocks for fast inference.
+   - **L2** summarizes high-level spatial interactions before the output layer.
 
-4. **Triple-Head Output with 4 Smooth Phase Zones (`32 → 3`):**
-   The final layer has 4 phase weight groups based on piece count (with smooth transitions at phase boundaries), producing:
+4. **Triple-Head Output with Smooth Phase Zones (`32 → 3`):**
+   The final layer has phase weight groups based on piece count (with smooth transitions at phase boundaries), producing:
    - **`eval`** — Win-draw-loss probability mapped to centipawn scale
    - **`sharpness`** — Position sharpness ($0$–$128$), indicating how narrow the error margin is
    - **`uncertainty` ($\sigma$)** — Static evaluation uncertainty estimate ($0$–$128$)
 
-### 2.5 Danger-Damped PSQT
+### 3.5 Danger-Damped PSQT
 
 Base material and piece-placement score (PSQT) is retained as a stability anchor, but its influence weakens proportionally as king danger score rises:
 
@@ -133,124 +211,95 @@ When the board is calm, the material anchor works fully. When intense king attac
 
 ---
 
-## 3. Model Format (`.ly1`)
+## 4. Evaluation Pipeline
 
-Each trained Lingyun 1 model is packaged as a single self-contained `.ly1` file with header identity `LY1`.
+### 4.1 Cascade Flow
 
-### Header
+```
+Position → Finny Table Refresh → Stage-1 (fast) → Early Exit? → Stage-2 (deep) → Triple-Head Output
+                                    ↓ (if sharp_fast < threshold)
+                                    Early Exit (eval_fast, sharp_fast, sigma_fast)
+```
 
-| Field | Size | Description |
+### 4.2 EvalCache
+
+- **16K entries** L2-resident per worker
+- Keyed by position hash
+- Stores full `EvalOut` (eval, sharpness, uncertainty, early_exit flag)
+
+### 4.3 SIMD Dispatch
+
+Runtime dispatch based on CPU features:
+
+| Level | Width | Instructions |
 |---|---|---|
-| Magic | 3 bytes | `LY1` |
-| Version | 1 byte | Schema version (1) |
-| Dimensions | 36 bytes | Architecture dimensions ($KB=12, F=768, H_K=512, T=32, L1=64, L2=32, 4$ output zones, $3$ outputs) |
-| Q-scale | 4 bytes | Quantization scale (256) |
-| Checksum | 4 bytes | FNV-1a 32-bit integrity verification |
-| Flags | 4 bytes | Feature flags (QSCALED, FAST_SCRELU, SCRELU_OB8, KB4, HM16_PW) |
-| Reserved | 12 bytes | Future use |
+| AVX-512 | 512-bit | VNNI, BW, F |
+| AVX2 | 256-bit | FMA, BMI |
+| NEON | 128-bit | ARM SIMD |
+| Scalar | N/A | Bit-identical fallback |
 
-### Parameter Distribution (~18.9M parameters, ~36 MiB)
-
-| Component | Share | Size | Contents |
-|---|---|---|---|
-| Feature & Material Anchor | ~98.8% | ~35.6 MiB | `w_k` (factorized weights), accumulator bias, `w_psqt` table |
-| Active Evaluation Path | ~1.2% | ~54 KiB | Stage-1 weights, Affine FiLM matrices, L1, L2, Triple-Head |
-
-The extremely compact active path makes daily evaluation feel lightweight and responsive.
-
-### Supported Variants
-
-| Variant | File Size | Description |
-|---|---|---|
-| Standard (12 KB) | ~1.72 MiB | Compact quantized format |
-| HM16-H1536-PW-OB8 | ~36.03 MiB | 16 King Buckets, 1536 accumulator, Pairwise ClippedReLU, 8 Output Buckets |
-| KB4 Preview | ~6.14 MiB | 4 King Input Buckets (preview) |
+All SIMD paths produce **bit-identical** results to the scalar reference.
 
 ---
 
-## 4. Training Methodology
+## 5. Threat Signal Vector
 
-Training focuses on **information density per position** rather than raw data volume.
+The threat extractor (`src/nn/threat/extract.rs`) computes all 32 dimensions using precomputed bitboard masks:
 
-### 4.1 Virtual Feature Factorization
+- `KING_BOX5` — 5×5 king attack box
+- `PAWN_SHIELD` — pawn shield mask
+- `FILE_MASKS` — per-file bitmasks
+- `RANKS_78`, `RANKS_12` — rank masks
+- `NOT_FILE_A`, `NOT_FILE_H` — file exclusion masks
 
-During training, feature weights are split into two components: general piece knowledge across the board plus zone-specific adjustments per king bucket:
-
-$$W_{\text{zone}, f} = W_{\text{general}, f} + \Delta W_{\text{zone}, f}$$
-
-This solves data scarcity for unusual king positions (e.g., king in the center during counterattacks), because knowledge updates still flow through $W_{\text{general}}$. After training, both components are merged into a single table, adding no inference overhead.
-
-### 4.2 Data Curation & Objective Labeling
-
-1. **Quiet Position Filtering** — Training data is filtered to only include positions without checks and without direct captures/promotions as the best move. This ensures the network learns structural value and medium-term compensation, not momentary tactical noise.
-
-2. **Sound vs. Unsound Sacrifice Balance** — The corpus deliberately balances successful sacrifices (material deficit but evaluation advantage) with failed sacrifices (material deficit and losing). This balance forms the disciplined aggressive playing style.
-
-3. **Objective Sharpness Target (`sharpness`)** — Labeled based on the score difference between the first and second best moves ($|\text{eval}(PV_1) - \text{eval}(PV_2)|$) and the difference between shallow and deep evaluation. Positions with only one saving/mating move automatically receive the highest sharpness value.
-
-4. **Uncertainty Target (`uncertainty`)** — Trained directly to predict the absolute difference between the network's own guess and the reference value.
-
-### 4.3 Internal Distillation & Hard Sample Focus
-
-- **Stage-2 to Stage-1 Distillation** — Stage-1 fast path is trained not only to follow reference labels but also to mimic Stage-2 deep path output:
-
-  $$\mathcal{L}_{S1} = (1 - \lambda)\,\mathcal{L}_{\text{WDL}}(y_{S1}, y^*) + \lambda\,\mathcal{L}_{\text{Huber}}\!\left(y_{S1},\; \text{stopgrad}(y_{S2})\right)$$
-
-  This alignment makes early-exit decisions highly accurate.
-
-- **Active Surprise Sampling** — After warmup, training allocates a larger portion to positions where the network still frequently guesses wrong (especially sacrifice and counterattack positions), so training time is not wasted on simple positions.
-
-- **Quantization-Aware Training & Weight Averaging** — Uses exponential moving average (EMA) for stability, and simulates quantization effects from mid-training onward to prevent quality degradation when packaging to `.ly1`.
+All operations use `count_ones()` for O(1) population count and `unsafe` unchecked access for performance.
 
 ---
 
-## 5. Self-Correction
+## 6. Self-Correction
 
-When Lingyun 1 loses to a stronger opponent, the loss is treated as a high-value learning signal through two correction layers: **structural post-game correction** and **real-time in-game adaptation**.
+### 6.1 Structural Layer: Lingyun Reflex Loop (Post-Game)
 
-### 5.1 Structural Layer: Lingyun Reflex Loop (Post-Game)
+Every lost game is processed in four steps:
 
-Every lost game (or failure to convert an advantage) is systematically processed in four steps:
-
-1. **Inflection Point Localization** — The internal evaluation trace is scanned to classify the root cause:
+1. **Inflection Point Localization** — Classify root cause:
    - **Tactical Blindspot** — Sudden evaluation drop within 1–2 full moves
-   - **Over-Aggression** — Lingyun sacrifices material with optimistic evaluation, then is refuted by the opponent
-   - **Positional Bleed** — Slow but consistent evaluation decline over 5–8 consecutive moves without a single large blunder (indicating static evaluation bias)
+   - **Over-Aggression** — Sacrifice with optimistic evaluation, then refuted
+   - **Positional Bleed** — Slow consistent decline over 5–8 moves without a single blunder
 
-2. **Counterexample Harvesting** — From the inflection point, a short analysis tree (4–8 ply) is generated on two branches: the branch with Lingyun's wrong move plus opponent's refutation, and the branch with the best correction move. **Only quiet leaf positions** from both branches are harvested. This way, the network learns the *real consequences* of its mistakes without being contaminated by noisy tactical positions.
+2. **Counterexample Harvesting** — Generate short analysis tree (4–8 ply) on two branches (wrong move + refutation, best correction). Harvest only quiet leaf positions.
 
-3. **Anchor-Regularized Replay** — Harvested positions are collected in a Failure Replay Buffer. During corrective updates, each batch mixes **25% failure data + 75% base anchor data**, with a weight-change penalty against the previous model ($\mu \|\theta - \theta_{\text{old}}\|_2^2$). This ensures blind spots are patched without erasing general understanding or extinguishing the aggressive playing style.
+3. **Anchor-Regularized Replay** — Mix 25% failure data + 75% base anchor data with weight-change penalty ($\mu \|\theta - \theta_{\text{old}}\|_2^2$).
 
-4. **Regression Verification Gate** — The corrected model is only approved after passing two tests: (a) no longer choosing blunder moves on the entire historical inflection-point position set, and (b) no performance regression in test games against the previous version.
+4. **Regression Verification Gate** — Model approved only if: (a) no blunder moves on historical inflection positions, (b) no performance regression in test games.
 
-### 5.2 Adaptive Layer: Real-Time Correction During & Between Games
+### 6.2 Adaptive Layer: Real-Time Correction
 
-- **Threat-Indexed Correction History** — During an ongoing game, the engine records consistent differences between static network evaluation and deep search results, grouped by king danger patterns. If against a strong opponent a certain attack pattern is consistently overestimated by the network, the engine directly corrects this bias for the remaining moves in the same game.
-
-- **Anti-Blunder Experience Memory** — Critical losing positions and trap moves to avoid can be recorded separately as experience memory. If the same opponent steers the game toward the same trap pattern in a subsequent game, the engine automatically avoids the trap move or deepens analysis specifically for that pattern.
-
----
-
-## 6. Search & Playing Style
-
-LY-Net v1 evaluation works in concert with search strategy to form Lingyun 1's sharp, active, and unpredictable playing identity:
-
-### 6.1 Depth Allocation Based on Sharpness & Uncertainty
-
-On branches that are calm and clearly evaluated by the network (`sharpness` and `uncertainty` low), pruning and depth reduction are applied more aggressively. The saved time budget is fully redirected to deepen sharp, uncertain, or sacrifice-potential branches.
-
-### 6.2 Threat-Aware Quiescence & Sacrifice Tolerance
-
-- **Selective Quiet Checks** — At the search frontier (quiescence), quiet checking moves are still examined selectively when the score is near important thresholds, ensuring checkmate and fork patterns are not missed.
-- **Material-Losing Capture Tolerance** — Captures that appear materially losing (e.g., sacrificing a piece or exchange to destroy the opponent's king pawn shield) are given tolerance so they are not immediately pruned before their compensation can be calculated.
-
-### 6.3 Phase-Decaying Contempt
-
-During middlegame when the board is still full of pieces, Lingyun 1 applies a light penalty against move repetition/draws to tend toward maintaining tension and seeking initiative. However, this drive automatically decays to zero when entering endgame or when the position is evaluated as inferior against a stronger opponent, keeping the engine realistic when defending.
+- **Threat-Indexed Correction History** — Records consistent differences between static evaluation and deep search, grouped by king danger patterns. Corrects bias in real-time during the game.
+- **Anti-Blunder Experience Memory** — Records critical losing positions and trap moves. Automatically avoids trap moves in subsequent games against the same opponent.
 
 ---
 
-## Appendix: Quick Reference
+## 7. Search & Playing Style
+
+### 7.1 Depth Allocation
+
+On calm, clearly-evaluated branches (`sharpness` and `uncertainty` low), pruning and depth reduction are applied more aggressively. Saved time is redirected to sharp, uncertain, or sacrifice-potential branches.
+
+### 7.2 Threat-Aware Quiescence & Sacrifice Tolerance
+
+- **Selective Quiet Checks** — At quiescence, quiet checking moves are examined selectively when score is near important thresholds.
+- **Material-Losing Capture Tolerance** — Captures that appear materially losing (e.g., sacrificing a piece to destroy king pawn shield) are given tolerance before pruning.
+
+### 7.3 Phase-Decaying Contempt
+
+During middlegame, a light penalty against draws maintains tension and initiative. This drive automatically decays to zero in endgame or when position is inferior against a stronger opponent.
+
+---
+
+## 8. Quick Reference
+
+### Constants (Standard Format)
 
 | Constant | Value | Description |
 |---|---|---|
@@ -267,7 +316,31 @@ During middlegame when the board is still full of pieces, Lingyun 1 applies a li
 | `LY_Q_SCALE` | 256 | SCReLU quantization scale |
 | `LY_HEADER_LEN` | 64 | Header size (bytes) |
 | `LY_FILE_LEN` | ~1.72 MiB | Standard compact format |
-| `LY_FILE_LEN_HM16` | ~36.03 MiB | HM16-H1536-PW-OB8 format |
+| `LY_FILE_LEN_KB4` | ~6.14 MiB | KB4 preview format |
+
+### Constants (HM16 Format)
+
+| Constant | Value | Description |
+|---|---|---|
+| `LY_HM16_KB` | 16 | King input buckets |
+| `LY_HM16_H` | 1536 | Accumulator width |
+| `LY_HM16_PAIR` | 768 | Pairwise pairs |
+| `LY_HM16_OB` | 8 | Output buckets |
+| `LY_HM16_QA` | 255 | ClippedReLU quantization scale |
+| `LY_HM16_QB` | 64 | Output weight quantization scale |
+| `LY_HM16_SCALE` | 400 | Centipawn scale |
+| `LY_HM16_DIV` | 32512 | Fixed-point divisor |
+| `LY_FILE_LEN_HM16` | ~36.03 MiB | HM16 format |
+
+### Header Flags
+
+| Flag | Bit | Value |
+|---|---|---|
+| `LY_FLAG_QSCALED` | 0 | 1 |
+| `LY_FLAG_FAST_SCRELU` | 1 | 2 |
+| `LY_FLAG_SCRELU_OB8` | 2 | 4 |
+| `LY_FLAG_KB4` | 3 | 8 |
+| `LY_FLAG_HM16_PW` | 4 | 16 |
 
 ---
 
