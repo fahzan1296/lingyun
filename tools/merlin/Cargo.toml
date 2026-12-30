@@ -1,0 +1,18 @@
+[package]
+name = "merlin"
+version = "2.4.0"
+edition = "2024"
+description = "Merlin — Autonomous Training Orchestrator for TinyML & TinyNNUE (v2.4) with Two-Sided SW-PH, Welford Warm-Up, Time-Discounted Contextual UCB, Micro-Branching, and Fencing Tokens"
+license = "MIT OR Apache-2.0"
+
+[lib]
+name = "merlin"
+path = "src/lib.rs"
+
+[[bin]]
+name = "merlin"
+path = "src/main.rs"
+
+[dependencies]
+# Zero external dependencies: pure Rust 2024 std + runtime dlopen for libsqlite3.so.0 + Linux POSIX FFI.
+

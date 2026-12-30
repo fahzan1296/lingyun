@@ -1,0 +1,18 @@
+{
+  "name": "Lingyun",
+  "subtitle": "Chess Engine",
+  "repository": "https://github.com/fahzan12960/lingyun",
+  "colors": {
+    "midnight_slate": "#141C24",
+    "obsidian_crest": "#181B20",
+    "warm_ivory": "#F5F1E8",
+    "heritage_ochre": "#B8965A",
+    "seal_vermilion": "#C83E2B",
+    "mist_silver": "#B8C0CC"
+  },
+  "typography": {
+    "wordmark": "EB Garamond / Libre Baskerville (Classic Serif)",
+    "subtitle_ui": "Inter / System Sans (Tracked Uppercase)",
+    "code_uci": "JetBrains Mono"
+  }
+}

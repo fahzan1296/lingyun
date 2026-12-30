@@ -1,0 +1,16 @@
+[package]
+name = "lingyun-training-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Lingyun training core: dataset format, feature extraction, neural network, and utilities"
+
+[lib]
+name = "lingyun_training_core"
+path = "src/lib.rs"
+
+[dependencies]
+lingyun = { path = "../../" }

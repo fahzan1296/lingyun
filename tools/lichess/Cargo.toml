@@ -1,0 +1,22 @@
+[package]
+name = "lingyun-lichess"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Lingyun Lichess Bot with auto-seek, dataset harvester, Hugging Face uploader, opening book, and Merlin drift monitoring"
+
+[lib]
+name = "lingyun_lichess"
+path = "src/lib.rs"
+
+[[bin]]
+name = "lingyun-lichess"
+path = "src/main.rs"
+
+[dependencies]
+lingyun = { path = "../../" }
+lingyun-training-core = { path = "../training_core" }
+merlin = { path = "../merlin" }

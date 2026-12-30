@@ -1,0 +1,21 @@
+[package]
+name = "lingyun-training"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Lingyun training: Merlin-orchestrated high-level training pipeline and CLI"
+
+[lib]
+name = "lingyun_training"
+path = "src/lib.rs"
+
+[[bin]]
+name = "lingyun-training"
+path = "src/main.rs"
+
+[dependencies]
+lingyun-training-core = { path = "../training_core" }
+merlin = { path = "../merlin" }

@@ -1,0 +1,17 @@
+[package]
+name = "lingyun-generator"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Self-play dataset generator for Lingyun"
+
+[[bin]]
+name = "lingyun-generator"
+path = "src/main.rs"
+
+[dependencies]
+lingyun = { path = "../../" }
+lingyun-training-core = { path = "../training_core" }

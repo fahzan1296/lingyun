@@ -1,0 +1,49 @@
+[workspace]
+members = [
+    ".",
+    "tools/merlin",
+    "tools/training_core",
+    "tools/generator",
+    "tools/training",
+    "tools/lichess",
+]
+resolver = "3"
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.89"
+license = "Apache-2.0"
+repository = "https://github.com/fahzan1296/lingyun"
+authors = ["Fahzan Dewantara <fahzandewantara323@gmail.com>"]
+description = "Lingyun chess engine: UCI host with LY-Net v1 NNUE evaluation"
+readme = "README.md"
+keywords = ["chess", "uci", "nnue", "chess-engine", "rust"]
+categories = ["games::board::chess", "command-line-utilities"]
+
+[package]
+name = "lingyun"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+name = "lingyun"
+path = "src/lib.rs"
+
+[[bin]]
+name = "lingyun"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

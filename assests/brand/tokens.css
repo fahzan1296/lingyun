@@ -1,0 +1,13 @@
+/* Lingyun Chess Engine (fahzan12960/lingyun) — Brand Tokens */
+:root {
+  --lingyun-midnight: #141C24;
+  --lingyun-obsidian: #181B20;
+  --lingyun-ivory: #F5F1E8;
+  --lingyun-ochre: #B8965A;
+  --lingyun-seal: #C83E2B;
+  --lingyun-mist: #B8C0CC;
+
+  --lingyun-font-serif: "EB Garamond", "Libre Baskerville", Georgia, serif;
+  --lingyun-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --lingyun-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
