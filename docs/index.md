@@ -40,6 +40,10 @@ title: Lingyun
 
 Lingyun is a UCI-compatible chess engine built from scratch in **Rust** (edition 2024, `std` only) with a custom neural network evaluation architecture — **LY-Net v1** (Threat-Aware Affine FiLM + Triple-Head Cascade).
 
+### Play on Lichess
+
+Challenge Lingyun on Lichess: [@LingyunChess](https://lichess.org/@/LingyunChess)
+
 ### Why Lingyun?
 
 Most chess evaluation networks play too materialistically or respond slowly to sacrifices because the final score is dominated by linear piece-value summation. LY-Net v1 resolves this through:
