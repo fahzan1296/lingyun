@@ -1,3 +1,4 @@
+#![allow(clippy::needless_range_loop)]
 //! Network model definition: input (770) -> hidden (ReLU) -> WDL head (3) + CP head (1).
 
 use crate::FEATURE_COUNT;

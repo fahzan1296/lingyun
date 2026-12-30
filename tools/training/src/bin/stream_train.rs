@@ -1,3 +1,4 @@
+#![allow(clippy::needless_range_loop)]
 //! Streaming per-shard NNUE trainer with zero-allocation hot loop, AdamW optimizer,
 //! exact binary checkpoint/resume (`LYCK0001`), strict time budgeting, and LY1 export.
 //!

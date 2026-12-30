@@ -1,3 +1,4 @@
+#![allow(clippy::needless_range_loop)]
 //! Train for one epoch: cross-entropy for WDL, MSE for CP, gradient descent.
 
 use super::TrainingConfig;

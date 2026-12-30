@@ -1,3 +1,4 @@
+#![allow(clippy::needless_range_loop)]
 //! Instrumented training epoch collecting all 7 Merlin TinyNNUE telemetry signals.
 
 use crate::FEATURE_COUNT;

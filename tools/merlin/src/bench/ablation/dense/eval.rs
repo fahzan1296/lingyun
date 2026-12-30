@@ -1,3 +1,4 @@
+#![allow(clippy::needless_range_loop)]
 use super::mlp::{D_H1, D_H2, D_IN, DenseMlp3, DenseSample};
 use crate::DeterministicRng;
 use crate::bench::ablation::ANCHOR_SAMPLES;

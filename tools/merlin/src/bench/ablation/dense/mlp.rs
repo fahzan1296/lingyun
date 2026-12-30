@@ -1,3 +1,4 @@
+#![allow(clippy::needless_range_loop)]
 use crate::DeterministicRng;
 use crate::bench::ablation::D_BATCH;
 use crate::bench::ablation::sparse::quantize_i8;

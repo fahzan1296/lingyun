@@ -1,3 +1,4 @@
+#![allow(clippy::needless_range_loop)]
 use crate::DeterministicRng;
 use crate::metrics::{MetricFrame, MetricKind};
 
