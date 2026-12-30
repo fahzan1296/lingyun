@@ -5,6 +5,9 @@ title: Lingyun
 
 # Lingyun
 
+> **NOTE:** Stage/cascade descriptions on this page are archival design material, not executed inference. The executable truth today is single-pass HM16-H1536-PW-OB8; see the normative-status warning in root `Lingyun-1.md`.
+
+
 <div align="center">
 
 ![Lingyun Banner](assests/banners/lingyun-banner.png)
@@ -26,11 +29,11 @@ title: Lingyun
 
 | Feature | Description |
 |---|---|
-| **LY-Net v1 NNUE** | Custom neural network with two-stage cascade evaluation |
-| **Threat-Aware FiLM** | Dynamic modulation based on board danger signals |
-| **Pairwise SCReLU** | Natural quadratic interaction between pieces |
-| **Triple-Head Output** | `eval`, `sharpness`, `uncertainty` |
-| **Danger-Damped PSQT** | Material bias automatically dampened under king attack |
+| **LY-Net v1 NNUE** | Custom neural network with single-pass HM16-H1536-PW-OB8 evaluation |
+| **Threat-Aware FiLM** | Archival design concept; not in the single-pass HM16 execution path |
+| **Pairwise SCReLU** | Pairwise ClippedReLU interaction in the active HM16 path |
+| **Triple-Head Output** | Archival design concept; not in the single-pass HM16 execution path |
+| **Danger-Damped PSQT** | Archival design concept; not in the single-pass HM16 execution path |
 | **Self-Correction** | Lingyun Reflex Loop + real-time adaptation |
 | **SIMD Optimized** | AVX-512, AVX2, NEON, and scalar fallback |
 | **UCI Protocol** | Full UCI support with options, bench, and pondering |

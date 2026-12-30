@@ -4,6 +4,7 @@
 >
 > Format: `.ly1` · Magic: `LY1` · Schema: v1
 
+> **IMPORTANT:** This document mixes historical/research blueprint with the implemented contract. The executable truth today is the single-pass HM16-H1536-PW-OB8 evaluation described in §2.2 (table) and `src/nn/model/hm16.rs`. Sections describing the Stage cascade, Affine FiLM modulation, and Triple-Head outputs are retained design history only; they are not active until corresponding weights return.
 ---
 
 ## Table of Contents
@@ -214,19 +215,17 @@ When the board is calm, the material anchor works fully. When intense king attac
 
 ## 4. Evaluation Pipeline
 
-### 4.1 Cascade Flow
+### 4.1 Evaluation Pipeline
 
 ```
-Position → Finny Table Refresh → Stage-1 (fast) → Early Exit? → Stage-2 (deep) → Quad-Head Output
-                                    ↓ (if sharp_fast < threshold)
-                                    Early Exit (eval_fast, sharp_fast, sigma_fast, tactical_fast)
+Position → Finny Table Refresh → both-perspective pairwise SCReLU phase bucket score → EvalOut cache
 ```
 
 ### 4.2 EvalCache
 
 - **16K entries** L2-resident per worker
 - Keyed by position hash
-- Stores full `EvalOut` (eval, sharpness, uncertainty, tactical, early_exit flag)
+- Stores `EvalOut` fields `eval`, `sharpness`, `uncertainty`, and `early_exit` flag
 
 ### 4.3 SIMD Dispatch
 

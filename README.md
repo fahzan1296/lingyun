@@ -42,17 +42,13 @@
 
 ## About The Project
 
-Lingyun is a UCI-compatible chess engine built from scratch in **Rust** (edition 2024, `std` only) with a custom neural network evaluation architecture — **LY-Net v1** (Threat-Aware Affine FiLM + Triple-Head Cascade).
+Lingyun is a UCI-compatible chess engine built from scratch in **Rust** (edition 2024, `std` only) with a custom neural network evaluation architecture — **LY-Net v1** (stable HM16-H1536-PW-OB8 single-pass evaluation).
 
 ### Why Lingyun?
 
-Most chess evaluation networks play too materialistically or respond slowly to sacrifices because the final score is dominated by linear piece-value summation. LY-Net v1 resolves this through:
+Most chess evaluation networks play too materialistically or respond slowly to sacrifices because the final score is dominated by linear piece-value summation. LY-Net v1 resolves this through a single-pass HM16-H1536-PW-OB8 network: dual-perspective 1536-wide accumulators, pairwise ClippedReLU interaction, and eight output buckets summed to a scalar centipawn score.
 
-* **Two-Stage Cascade** — Fast early-exit for quiet positions, deep path for sharp/critical positions
-* **Continuous Threat Contextualization** — Single shared core modulated by board threat signals (Affine FiLM)
-* **Pairwise SCReLU** — Natural quadratic interaction between pieces without excessive layer depth
-* **Danger-Damped PSQT** — Material bias automatically dampened under king attack
-* **Triple-Head Output** — `eval`, `sharpness`, `uncertainty`
+The Two-Stage Cascade, Affine FiLM threat modulation, Danger-Damped PSQT, and Triple-Head (`eval`/`sharpness`/`uncertainty`) designs remain archived non-normative research notes; they are not active in the current execution path, which is single-pass HM16-only.
 
 ### Built With
 

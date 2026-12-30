@@ -6,6 +6,9 @@ permalink: /architecture/
 
 # LY-Net v1 Architecture
 
+> **NOTE:** Stage/cascade descriptions on this page are archival design material, not executed inference. The executable truth today is single-pass HM16-H1536-PW-OB8; see the normative-status warning in root `Lingyun-1.md`.
+
+
 ## Table of Contents
 
 - [Overview](#overview)
