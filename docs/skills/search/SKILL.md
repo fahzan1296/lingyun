@@ -44,4 +44,4 @@ description: Rules for Lingyun evaluation, alpha-beta search, transposition tabl
 - Mate-in-N positions produce `bestmove` + `score mate N`.
 - Regression suite of positions where old versions failed.
 - Never ship changes that worsen bench or perft without documenting why.
-- Run with `cargo test`; bench via `cargo run --release -- bench`.
+- Run with `cargo test --workspace`; bench via `cargo run --release -- bench`.

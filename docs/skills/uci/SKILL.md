@@ -49,4 +49,4 @@ description: UCI protocol contract for Lingyun: engine identification, options, 
 
 - Feed scripted UCI sessions and assert output lines (`uciok`, `readyok`, `bestmove`).
 - `perft` through UCI must match the test suite counts.
-- Run with `cargo test`.
+- Run with `cargo test --workspace`.

@@ -32,9 +32,9 @@ description: How Lingyun tests are organised: in-file unit tests, perft referenc
 
 - A fixed position list + depth defines bench nodes; store the expected node count
   in a constant and assert it in tests (update intentionally when search changes).
-- `cargo test` must stay fast; heavy suites can be gated behind build options.
+- `cargo test --workspace` must stay fast; heavy suites can be gated behind build options.
 
 ## CI gates
 
-- `cargo test` must pass on ubuntu-latest.
+- `cargo test --workspace` must pass on ubuntu-latest.
 - Cross-builds must succeed for the release targets.
