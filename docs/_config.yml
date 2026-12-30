@@ -3,6 +3,12 @@ description: "Lingyun — UCI chess engine with LY-Net v1 NNUE evaluation"
 baseurl: "/lingyun"
 url: "https://fahzan1296.github.io"
 theme: minima
+header_pages:
+  - architecture.md
+  - installation.md
+  - uci.md
+  - model.md
+  - contributing.md
 plugins:
   - jekyll-feed
   - jekyll-seo-tag

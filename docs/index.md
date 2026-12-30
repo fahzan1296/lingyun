@@ -1,5 +1,5 @@
 ---
-layout: home
+layout: page
 title: Lingyun
 ---
 
@@ -8,9 +8,8 @@ title: Lingyun
 > **NOTE:** Stage/cascade descriptions on this page are archival design material, not executed inference. The executable truth today is single-pass HM16-H1536-PW-OB8; see the normative-status warning in root `Lingyun-1.md`.
 
 
-<div align="center">
 
-![Lingyun Banner](assests/banners/lingyun-banner.png)
+![Lingyun Banner](assets/banners/lingyun-banner.svg)
 
 **UCI chess engine with LY-Net v1 NNUE evaluation**
 
@@ -21,7 +20,6 @@ title: Lingyun
 [![crates.io](https://img.shields.io/crates/v/lingyun.svg?style=flat-square)](https://crates.io/crates/lingyun)
 [![Lichess](https://img.shields.io/badge/Lichess-@LingyunChess-000000?style=flat-square&logo=lichess)](https://lichess.org/@/LingyunChess)
 
-</div>
 
 ---
 
@@ -138,7 +136,7 @@ Full documentation is available at [fahzan1296.github.io/lingyun](https://fahzan
 
 ## 🤝 Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for full details.
+See [CONTRIBUTING.md](contributing/) for full details.
 
 1. Fork the Project
 2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
