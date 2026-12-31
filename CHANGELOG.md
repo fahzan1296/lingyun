@@ -35,6 +35,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Enforced host stop deadline from the first iterative-deepening ply to prevent clock overruns on dense tactical search trees
 - Removed stale king-danger-derived sharpness/uncertainty proxies that could arbitrarily disable light pruning and LMR
 
+### Performance
+- Late Move Pruning threshold: non-improving nodes use `3 + d*d` (vs improving `4 + d*d`), cutting quiet moves earlier and reducing depth-10 nodes 779,037 → 689,528
+
 ### Security
 - None yet
 
