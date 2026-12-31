@@ -112,7 +112,7 @@ pub(super) fn search_moves(
         }
 
         let fut = info.static_eval != -SCORE_INF
-            && info.static_eval + 150 * (d as i32x) + info.eval_uncert <= alpha;
+            && info.static_eval + 140 * (d as i32x) + info.eval_uncert <= alpha;
         let prune_quiet_cand =
             can_prune && is_quiet && info.quiet_conf && (legal_moves >= lmp_lim || fut);
 
