@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Performance
 - Late Move Pruning threshold: non-improving nodes use `3 + d*d` (vs improving `4 + d*d`), cutting quiet moves earlier and reducing depth-10 nodes 779,037 → 689,528
+- LMR reduction bonus doubled for non-improving quiet moves, reducing depth-10 nodes 689,528 → 587,859 and depth-8 nodes 170,001 → 139,152
 
 ### Security
 - None yet
