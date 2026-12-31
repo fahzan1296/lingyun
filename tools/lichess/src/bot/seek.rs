@@ -283,6 +283,12 @@ pub(super) fn handle_challenge(shared: &Arc<BotShared>, ch: &JsonValue) {
         .and_then(|c| c.get_u64("rating"))
         .map(|v| v as i32);
 
+    // Human challengers are always accepted without an Elo filter so the
+    // bot spreads to more players. Only bot challengers keep the Elo window.
+    let challenger_is_bot = challenger
+        .and_then(|c| c.get_bool("bot"))
+        .unwrap_or(false);
+
     let variant = ch
         .get("variant")
         .and_then(|v| v.get_str("key"))
@@ -307,8 +313,10 @@ pub(super) fn handle_challenge(shared: &Arc<BotShared>, ch: &JsonValue) {
         Some("rated")
     } else if shared.active_games.load(Ordering::Relaxed) >= shared.cfg.max_concurrent_games {
         Some("later")
-    } else {
+    } else if challenger_is_bot {
         check_rating_window(shared, cat, opp_rating)
+    } else {
+        None // human challengers accepted without Elo filter
     };
 
     let base = shared.cfg.lichess_base_url.trim_end_matches('/');
