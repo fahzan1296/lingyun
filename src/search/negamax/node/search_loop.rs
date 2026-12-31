@@ -155,7 +155,7 @@ pub(super) fn search_moves(
                         .get_unchecked((d as usizex).min(63))
                         .get_unchecked(legal_moves.min(63))
                 };
-                red = base + u32::from(!info.improving) * 2 + u32::from(hist_score < -3000);
+                red = base + u32::from(!info.improving) * 3 + u32::from(hist_score < -3000);
                 let close =
                     info.static_eval != -SCORE_INF && (info.static_eval - alpha).abs() <= 45;
                 if info.eval_sharp >= Q_SHARP_THRESH
