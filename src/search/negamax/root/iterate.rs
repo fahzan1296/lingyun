@@ -11,7 +11,7 @@ use crate::nn::accum::FinnyTable;
 use crate::nn::model::LyModel;
 use crate::search::negamax::node::{CORR_SIZE, MATE_MARGIN, SearchCtx, move_to_front, negamax};
 use crate::search::negamax::path::{PLY_MAX, Path};
-use crate::search::negamax::see::{CONT_HIST_DIM, cont_hist_idx};
+use crate::search::negamax::see::{CONT_HIST_DIM, cont_hist_idx, update_history};
 use crate::search::ordering as ord;
 use crate::search::table::Table;
 use crate::search::types::{SearchLimits, SearchResult, SearchStats};
@@ -130,6 +130,10 @@ pub fn search_with_eval(
                 }
                 alpha = alpha.max(score);
                 if alpha >= b_win {
+                    update_history(
+                        &mut ctx.history[pos.turn as usizex][mv::move_from(m) as usizex][mv::move_to(m) as usizex],
+                        64,
+                    );
                     break;
                 }
             }
@@ -157,6 +161,11 @@ pub fn search_with_eval(
                 continue;
             }
             (result.best_move, result.score, result.depth) = (best, best_score, depth);
+            update_history(
+                &mut ctx.history[pos.turn as usizex][mv::move_from(best) as usizex][mv::move_to(best) as usizex],
+                16,
+            );
+
             completed = TRUE;
             break;
         }
