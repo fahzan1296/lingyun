@@ -44,7 +44,7 @@ pub(super) fn try_pre_move_pruning(
         }
     }
 
-    if info.depth >= 2
+    if info.depth >= 3
         && info.prev_move != 0
         && info.static_eval >= beta
         && pos.occupied.count_ones() > 6
