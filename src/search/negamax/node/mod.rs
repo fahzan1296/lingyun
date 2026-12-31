@@ -59,7 +59,7 @@ pub(super) static LMR_TABLE: LazyLock<[[u32x; 64]; 64]> = LazyLock::new(|| {
     let mut tbl = [[0u32; 64]; 64];
     for (d, row) in tbl.iter_mut().enumerate().skip(1) {
         for (m, slot) in row.iter_mut().enumerate().skip(1) {
-            *slot = (0.75 + (d as f64).ln() * (m as f64).ln() / 2.45) as u32x;
+            *slot = (0.75 + (d as f64).ln() * (m as f64).ln() / 2.0) as u32x;
         }
     }
     tbl
