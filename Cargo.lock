@@ -4,11 +4,11 @@ version = 4
 
 [[package]]
 name = "lingyun"
-version = "1.0.0"
+version = "1.1.0"
 
 [[package]]
 name = "lingyun-generator"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "lingyun",
  "lingyun-training-core",
@@ -16,7 +16,7 @@ dependencies = [
 
 [[package]]
 name = "lingyun-lichess"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "lingyun",
  "lingyun-training-core",
@@ -25,7 +25,7 @@ dependencies = [
 
 [[package]]
 name = "lingyun-training"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "lingyun",
  "lingyun-training-core",
@@ -34,7 +34,7 @@ dependencies = [
 
 [[package]]
 name = "lingyun-training-core"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "lingyun",
 ]

@@ -106,7 +106,8 @@ impl Hm16Weights {
     }
 }
 
-/// Validasi header format `.ly1` HM16 (64 byte, dimensi 16×768×1536×32×64×32×4×8, `q_scale=255`).
+/// Validasi header format `.ly1` HM16 (64 byte, dimensi 16×768×1536×4×8, `q_scale=255`).
+/// Dimensi aux (20/24/28) menerima (32,64,32) maupun (0,0,0) dari bobot rilis v1.
 #[inline(always)]
 fn read_u32_le(data: &[u8x], off: usizex) -> u32x {
     u32::from_le_bytes([data[off], data[off + 1], data[off + 2], data[off + 3]])
@@ -124,13 +125,18 @@ pub(super) fn validate_hm16(data: &[u8x]) -> boolx {
     if data.len() != LY_FILE_LEN_HM16 {
         return FALSE;
     }
+    let aux_ok = {
+        let t = read_u32_le(data, 20) as usizex;
+        let l1 = read_u32_le(data, 24) as usizex;
+        let l2 = read_u32_le(data, 28) as usizex;
+        (t == super::LY_T_DIM && l1 == super::LY_L1 && l2 == super::LY_L2)
+            || (t == 0 && l1 == 0 && l2 == 0)
+    };
     let dims_ok = read_u32_le(data, 4) as usizex == LY_FILE_LEN_HM16
         && read_u32_le(data, 8) as usizex == LY_HM16_KB
         && read_u32_le(data, 12) as usizex == LY_F
         && read_u32_le(data, 16) as usizex == LY_HM16_H
-        && read_u32_le(data, 20) as usizex == super::LY_T_DIM
-        && read_u32_le(data, 24) as usizex == super::LY_L1
-        && read_u32_le(data, 28) as usizex == super::LY_L2
+        && aux_ok
         && read_u32_le(data, 32) as usizex == LY_HM16_OB
         && read_u32_le(data, 36) == 1
         && read_u32_le(data, 40) == LY_HM16_QA as u32x;
@@ -249,6 +255,13 @@ mod tests {
         let mut loaded = LyModel::empty();
         assert_eq!(load_into(&bytes, &mut loaded), TRUE);
         assert!(loaded.hm16.is_some());
+
+        // Header rilis v1 menyimpan aux dims 0/0/0; keduanya harus valid.
+        let mut release = bytes.clone();
+        release[20..32].fill(0);
+        assert_eq!(validate(&release), TRUE);
+        let mut loaded_release = LyModel::empty();
+        assert_eq!(load_into(&release, &mut loaded_release), TRUE);
 
         let pos1 = Position::new();
         let mut finny_inc = Box::new(FinnyTable::new());

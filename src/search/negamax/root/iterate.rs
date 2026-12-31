@@ -1,4 +1,5 @@
 //! Loop iterative deepening + aspiration windows + Principal Variation Search di root.
+use std::time::Instant;
 
 use super::{extract_pv, phase_decaying_contempt};
 use crate::core::position::board::execution;
@@ -10,7 +11,7 @@ use crate::nn::accum::FinnyTable;
 use crate::nn::model::LyModel;
 use crate::search::negamax::node::{CORR_SIZE, MATE_MARGIN, SearchCtx, move_to_front, negamax};
 use crate::search::negamax::path::{PLY_MAX, Path};
-use crate::search::negamax::see::cont_hist_idx;
+use crate::search::negamax::see::{CONT_HIST_DIM, cont_hist_idx};
 use crate::search::ordering as ord;
 use crate::search::table::Table;
 use crate::search::types::{SearchLimits, SearchResult, SearchStats};
@@ -61,18 +62,21 @@ pub fn search_with_eval(
         contempt,
         killer_moves: [[0; 2]; PLY_MAX as usizex],
         history: [[[0; 64]; 64]; 2],
-        cont_hist: Box::new([]),
+        cont_hist: vec![[0i16; CONT_HIST_DIM]; CONT_HIST_DIM].into_boxed_slice(),
         countermove: [[0; 64]; 64],
         eval_stack: [-SCORE_INF; PLY_MAX as usizex],
         prev_ch_stack: [u16::MAX; PLY_MAX as usizex],
         pawn_corr: Box::new([[0i16; CORR_SIZE]; 2]),
     };
 
+    let start = Instant::now();
     for depth in 1..=max_depth {
         if depth > 1
             && (ctx.stopped
                 || stop()
-                || (limits.nodes_max > 0 && ctx.stats.nodes >= limits.nodes_max))
+                || (limits.nodes_max > 0 && ctx.stats.nodes >= limits.nodes_max)
+                || (limits.move_time_ms > 0
+                    && start.elapsed().as_millis() as u64 >= limits.move_time_ms))
         {
             break;
         }

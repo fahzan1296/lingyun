@@ -56,18 +56,10 @@ fn run_smp(
     let total_nodes = Arc::new(AtomicU64::new(0));
     let mut handles = Vec::with_capacity(threads - 1);
 
-    for tid in 1..threads {
+    for _ in 1..threads {
         let mut h_pos = clone_pos(pos);
         let (h_table, h_models) = (table.clone(), models.clone());
-        let d_max = if limits.depth_max > 0 {
-            limits.depth_max.saturating_add((tid as u32) & 1)
-        } else {
-            0
-        };
-        let h_limits = SearchLimits {
-            depth_max: d_max,
-            ..*limits
-        };
+        let h_limits = *limits;
         let h_nodes = total_nodes.clone();
         handles.push(std::thread::spawn(move || {
             let m_guard = h_models.read().unwrap_or_else(|e| e.into_inner());

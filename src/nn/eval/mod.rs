@@ -113,7 +113,7 @@ pub fn evaluate_cascade(
             eval: eval_cp.clamp(-SCORE_INF, SCORE_INF),
             sharpness: 7,
             uncertainty: 23,
-            early_exit: TRUE,
+            early_exit: FALSE,
         };
         finny.store_eval_cache(pos.key, out);
         return out;

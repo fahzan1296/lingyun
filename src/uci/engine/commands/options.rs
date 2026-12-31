@@ -15,7 +15,7 @@ use crate::uci::engine::time::compute_budget;
 use crate::uci::simd::simd_backend_name;
 
 pub(super) fn handle_uci_id() {
-    print_line("id name Lingyun 1.0 (LY-Net v1)");
+    print_line("id name Lingyun 1.1 (experimental, LY-Net v1)");
     print_line("id author Fahzan Dewantara");
     print_line(&format!("info string simd {}", simd_backend_name()));
     print_line("option name Hash type spin default 16 min 1 max 2048");
@@ -121,8 +121,15 @@ pub(super) fn handle_setoption(engine: &Engine, name: &str, value: &str) {
         && !value.is_empty()
     {
         engine.stop_and_join();
-        if let Ok(bytes) = std::fs::read(value) {
-            engine.load_model(&bytes);
+        match std::fs::read(value) {
+            Ok(bytes) => {
+                if engine.load_model(&bytes) {
+                    print_line(&format!("info string EvalFile loaded: {value}"));
+                } else {
+                    print_line(&format!("info string EvalFile invalid: {value}"));
+                }
+            }
+            Err(_) => print_line(&format!("info string EvalFile error: {value}")),
         }
     } else if name.eq_ignore_ascii_case("Threads") {
         if let Ok(n) = value.trim().parse::<usize>() {

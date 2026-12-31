@@ -37,11 +37,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - None yet
 
+## [1.1] - 2026-12-31
+
+Experimental release, version frozen at 1.1.
+
+### Fixed
+- HM16 header validation accepts released v1 weights with zeroed aux dims (20/24/28)
+- EvalCache stores HM16 results as deep entries so transpositions and re-searches hit O(1)
+- Continuation history is allocated and enabled during search instead of staying empty
+- `setoption name EvalFile` reports `loaded`/`invalid`/`error` explicitly
+
 ## [0.1.0] - 2026-12-30
 
 ### Added
 - Initial scaffold: toolchain, module layout, CI gates landed
 - Engine code follows `docs/skills/` playbooks
 
-[Unreleased]: https://github.com/fahzan1296/lingyun/compare/0.1.0...HEAD
+[Unreleased]: https://github.com/fahzan1296/lingyun/compare/1.1...HEAD
+[1.1]: https://github.com/fahzan1296/lingyun/compare/0.1.0...1.1
 [0.1.0]: https://github.com/fahzan1296/lingyun/releases/tag/0.1.0

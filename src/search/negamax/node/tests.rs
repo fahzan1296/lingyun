@@ -31,7 +31,7 @@ fn make_ctx<'a>(
         contempt: 18,
         killer_moves: [[0; 2]; PLY_MAX as usize],
         history: [[[0; 64]; 64]; 2],
-        cont_hist: Box::new([[0; CONT_HIST_DIM]]),
+        cont_hist: vec![[0; CONT_HIST_DIM]; CONT_HIST_DIM].into_boxed_slice(),
         countermove: [[0; 64]; 64],
         eval_stack: [-SCORE_INF; PLY_MAX as usize],
         prev_ch_stack: [u16::MAX; PLY_MAX as usize],

@@ -27,7 +27,7 @@ fn run_uci_session(script: &str) -> String {
 #[test]
 fn uci_handshake_options_and_readyok() {
     let out = run_uci_session("uci\nisready\nquit\n");
-    assert!(out.contains("id name Lingyun 1.0 (LY-Net v1)"));
+    assert!(out.contains("id name Lingyun 1.1 (experimental, LY-Net v1)"));
     assert!(out.contains("id author Fahzan Dewantara"));
     assert!(out.contains("option name Hash type spin"));
     assert!(out.contains("option name Clear Hash type button"));
