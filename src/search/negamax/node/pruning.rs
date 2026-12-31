@@ -61,8 +61,7 @@ pub(super) fn try_pre_move_pruning(
             ctx.prev_ch_stack[info.ply as usizex] = u16::MAX;
         }
         ctx.table.prefetch(pos.key);
-        // Aggressive NMP: smaller depth reduction cuts more quiet nodes.
-        let r: u32x = 2 + info.depth / 4 + ((info.static_eval - beta) / 200).clamp(0, 3) as u32x;
+        let r: u32x = 3 + info.depth / 4 + ((info.static_eval - beta) / 200).clamp(0, 3) as u32x;
         let nm_score = -negamax(
             pos,
             info.depth.saturating_sub(1 + r),
