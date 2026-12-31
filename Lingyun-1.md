@@ -164,7 +164,7 @@ A lightweight extractor reads 32 dimensions of tactical conditions directly from
 | Piece Activity & Passed Pawns | 4 | Passed pawns (rows 5–7) and heavy piece penetration to rows 7/8 |
 | Phase & Board Tension | 4 | Non-pawn phase, active piece count, capture tension, bishop pair |
 
-### 3.3 Stage-1: Fast Early-Exit
+### 3.3 Stage-1: Fast Early-Exit [Archived]
 
 The fast path combines both accumulator perspectives with the threat vector $T[32]$ through a lightweight linear projection to produce four initial estimates: `eval_fast`, `sharp_fast`, `sigma_fast`, and `tactical_fast`.
 
@@ -176,7 +176,7 @@ with adaptive uncertainty-based safety margin:
 
 $$M(\sigma) = M_{\text{base}} + k_\sigma \cdot \text{sigma\_fast}$$
 
-### 3.4 Stage-2: Full Affine FiLM + Pairwise SCReLU + Triple-Head + Tactical Head
+### 3.4 Stage-2: Full Affine FiLM + Pairwise SCReLU + Triple-Head + Tactical Head [Archived]
 
 Positions passing to Stage-2 are processed through the full non-linear interaction chain:
 
@@ -241,7 +241,7 @@ All SIMD paths produce **bit-identical** results to the scalar reference. NEON e
 
 ---
 
-## 5. Threat Signal Vector
+## 5. Threat Signal Vector [Archived]
 
 The threat extractor (`src/nn/threat/extract.rs`) computes all 32 dimensions using precomputed bitboard masks:
 
@@ -281,7 +281,7 @@ Every lost game is processed in four steps:
 
 ## 7. Search & Playing Style
 
-### 7.1 Depth Allocation
+### 7.1 Depth Allocation [Planned]
 
 On calm, clearly-evaluated branches (`sharpness` and `uncertainty` low), pruning and depth reduction are applied more aggressively. Saved time is redirected to sharp, uncertain, or sacrifice-potential branches.
 
