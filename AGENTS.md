@@ -77,6 +77,8 @@ Follow `Lingyun-1.md`; do not add top-level directories outside this layout with
 
 - Default branch is `master`; branch for changes, PR back to `master`.
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`).
+- Always update persistent context and relevant project docs after each completed change.
+- Check and use the matching installed skill before ad-hoc workflows.
 - PR checklist: `cargo fmt --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`,
   `cargo build --workspace`, `cargo test --workspace`, update `CHANGELOG.md` when relevant.
 - Never commit `target/` or binary artifacts; commit `Cargo.lock` for the binary crate.
