@@ -81,7 +81,7 @@ pub(super) fn search_moves(
     let (d, lmr_tbl) = (info.depth, &*LMR_TABLE);
     // non-improving nodes prune more aggressively (lower LMP threshold)
     // than improving nodes, so quiet moves are cut earlier to save nodes.
-    let lmp_lim = (if info.improving { 4 + d * d } else { 3 + d * d }) as usizex;
+    let lmp_lim = (if info.improving { 4 + d * d } else { 2 + d * d }) as usizex;
 
     for i in 0..list.count {
         let m = pick_next_move(list, i);
