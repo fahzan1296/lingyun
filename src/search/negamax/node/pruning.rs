@@ -31,7 +31,7 @@ pub(super) fn try_pre_move_pruning(
     }
 
     let rfp_margin =
-        (if info.improving { 72 } else { 80 }) * (info.depth as i32x) + info.eval_uncert;
+        (if info.improving { 72 } else { 95 }) * (info.depth as i32x) + info.eval_uncert;
     if info.depth <= 7 && info.quiet_conf && info.static_eval - rfp_margin >= beta {
         return Some((info.static_eval + beta) / 2);
     }
