@@ -3,7 +3,9 @@
 use crate::core::types::types::*;
 
 /// Interval node antara dua pemeriksaan callback berhenti dari host (pangkat dua).
-pub const NODE_STOP_INTERVAL: u64x = 1024;
+/// Nilai lebih kecil membuat pencarian merespons permintaan berhenti (termasuk batas waktu)
+/// lebih cepat, sehingga anggaran waktu terpakai lebih penuh sebelum search dihentikan.
+pub const NODE_STOP_INTERVAL: u64x = 128;
 
 /// Panjang maksimum Principal Variation (PV) yang dikembalikan ke UCI.
 pub const PV_MAX: usizex = 64;

@@ -7,6 +7,7 @@
 
 use std::fs::{self, File};
 use std::io::{BufRead, BufWriter, Write, stdin};
+use std::time::Instant;
 
 use lingyun::core::position::board::move_ as mv;
 use lingyun::core::position::board::position::Position;
@@ -168,6 +169,7 @@ fn main() {
             let mut stats = SearchStats::new();
             let mut path = Path::new();
             path.seed_from_position(&pos);
+            let start = Instant::now();
             let mut ctx = SearchCtx {
                 table: &table,
                 stats: &mut stats,
@@ -175,6 +177,8 @@ fn main() {
                 model: &model,
                 finny: &mut finny,
                 nodes_max: 2_000,
+                time_start: start,
+                time_limit_ms: 0,
                 stop: never_stop,
                 stopped: FALSE,
                 root_side: pos.turn,

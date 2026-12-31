@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Retired cascade evaluator modules (`f16path`, `stage1`, `stage2`) and unused tactical head fields
 
 ### Fixed
+- Time-control abort granularity: search checks soft time limit every NODE_STOP_INTERVAL nodes (1024→128) and honors move_time_ms at depth boundaries, so search no longer stops at depth 1/nodes 0 before consuming the soft/hard budget
 - Enforced host stop deadline from the first iterative-deepening ply to prevent clock overruns on dense tactical search trees
 - Removed stale king-danger-derived sharpness/uncertainty proxies that could arbitrarily disable light pruning and LMR
 

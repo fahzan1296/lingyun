@@ -1,5 +1,7 @@
 //! Pengujian unit perilaku pencarian posisi tajam vs tenang.
 
+use std::time::Instant;
+
 use super::*;
 use crate::core::position::fen;
 use crate::nn::accum::FinnyTable;
@@ -25,6 +27,8 @@ fn make_ctx<'a>(
         model,
         finny,
         nodes_max: 0,
+        time_start: Instant::now(),
+        time_limit_ms: 0,
         stop: || false,
         stopped: false,
         root_side: pos.turn,

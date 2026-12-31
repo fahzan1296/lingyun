@@ -49,6 +49,8 @@ pub fn search_with_eval(
         PLY_MAX
     };
 
+    let start = Instant::now();
+
     let mut ctx = SearchCtx {
         table,
         stats,
@@ -56,6 +58,8 @@ pub fn search_with_eval(
         model,
         finny,
         nodes_max: limits.nodes_max,
+        time_start: start,
+        time_limit_ms: limits.move_time_ms,
         stop,
         stopped: FALSE,
         root_side: pos.turn,
@@ -69,14 +73,13 @@ pub fn search_with_eval(
         pawn_corr: Box::new([[0i16; CORR_SIZE]; 2]),
     };
 
-    let start = Instant::now();
     for depth in 1..=max_depth {
         if depth > 1
             && (ctx.stopped
                 || stop()
                 || (limits.nodes_max > 0 && ctx.stats.nodes >= limits.nodes_max)
-                || (limits.move_time_ms > 0
-                    && start.elapsed().as_millis() as u64 >= limits.move_time_ms))
+                || (ctx.time_limit_ms > 0
+                    && ctx.time_start.elapsed().as_millis() as u64 >= ctx.time_limit_ms))
         {
             break;
         }
@@ -131,7 +134,8 @@ pub fn search_with_eval(
                 alpha = alpha.max(score);
                 if alpha >= b_win {
                     update_history(
-                        &mut ctx.history[pos.turn as usizex][mv::move_from(m) as usizex][mv::move_to(m) as usizex],
+                        &mut ctx.history[pos.turn as usizex][mv::move_from(m) as usizex]
+                            [mv::move_to(m) as usizex],
                         64,
                     );
                     break;
@@ -162,7 +166,8 @@ pub fn search_with_eval(
             }
             (result.best_move, result.score, result.depth) = (best, best_score, depth);
             update_history(
-                &mut ctx.history[pos.turn as usizex][mv::move_from(best) as usizex][mv::move_to(best) as usizex],
+                &mut ctx.history[pos.turn as usizex][mv::move_from(best) as usizex]
+                    [mv::move_to(best) as usizex],
                 16,
             );
 

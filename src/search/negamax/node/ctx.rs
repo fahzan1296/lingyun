@@ -1,5 +1,7 @@
 //! Konteks pencarian (`SearchCtx`), status tahap TT, Pawn-Hash Correction History, skor seri, dan cek abort.
 
+use std::time::Instant;
+
 use super::MATE_MARGIN;
 use crate::core::position::board::position::Position;
 use crate::core::position::board::square as sq;
@@ -67,6 +69,11 @@ pub struct SearchCtx<'a> {
     pub finny: &'a mut FinnyTable,
     /// Batas jumlah node (0 = tidak terbatas).
     pub nodes_max: u64x,
+    /// Waktu awal pencarian (digunakan untuk cek batas waktu dalam check_abort).
+    pub time_start: Instant,
+    /// Batas waktu waktu lunak dalam milidetik (0 = tidak ada batas waktu).
+    /// Pencarian dihentikan saat waktu tercapai agar anggaran tidak terlewat.
+    pub time_limit_ms: u64x,
     /// Callback berhenti milik host yang diperiksa secara berkala.
     pub stop: fn() -> bool,
     /// Flag berhenti lengket untuk mencegah skor atau entri TT korup saat abort.
@@ -190,7 +197,7 @@ pub fn draw_score(pos: &Position, ctx: &SearchCtx) -> i32x {
     if pos.turn == ctx.root_side { -pen } else { pen }
 }
 
-/// Periksa kondisi berhenti (node cap atau host stop callback) dan kunci `ctx.stopped`.
+/// Periksa kondisi berhenti (node cap, waktu lunak, atau host stop callback) dan kunci `ctx.stopped`.
 #[inline(always)]
 pub fn check_abort(ctx: &mut SearchCtx) -> boolx {
     if ctx.stopped {
@@ -200,9 +207,80 @@ pub fn check_abort(ctx: &mut SearchCtx) -> boolx {
         ctx.stopped = TRUE;
         return TRUE;
     }
+    // Cek batas waktu lunak setiap interval node. Ini mencegah pencarian berhenti sebelum
+    // anggaran waktu terpakai sepenuhnya: tanpa cek ini search dapat keluar pada depth 1
+    // dengan nodes 0 karena granularitas pemeriksaan terlalu kasar.
+    if ctx.time_limit_ms > 0 && ctx.time_start.elapsed().as_millis() as u64 >= ctx.time_limit_ms {
+        ctx.stopped = TRUE;
+        return TRUE;
+    }
     if (ctx.stats.nodes & (NODE_STOP_INTERVAL - 1)) == 0 && (ctx.stop)() {
         ctx.stopped = TRUE;
         return TRUE;
     }
     FALSE
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::position::board::position::Position;
+    use crate::core::position::fen;
+    use crate::nn::accum::FinnyTable;
+    use crate::nn::model::LyModel;
+    use crate::search::negamax::path::Path;
+    use crate::search::table::Table;
+    use crate::search::types::SearchStats;
+
+    fn make_ctx(time_limit_ms: u64x) -> SearchCtx<'static> {
+        let mut pos = Position::new();
+        fen::parse(
+            &mut pos,
+            b"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        );
+        let _ = pos;
+        let table = Box::leak(Box::new(Table::with_buckets(4096)));
+        let stats = Box::leak(Box::new(SearchStats::new()));
+        let path = Box::leak(Box::new(Path::new()));
+        let model = Box::leak(Box::new(LyModel::empty()));
+        let finny = Box::leak(Box::new(FinnyTable::new()));
+        SearchCtx {
+            table,
+            stats,
+            path,
+            model,
+            finny,
+            nodes_max: 0,
+            time_start: Instant::now(),
+            time_limit_ms,
+            stop: || false,
+            stopped: FALSE,
+            root_side: 0,
+            contempt: 0,
+            killer_moves: [[0; 2]; 128],
+            history: [[[0; 64]; 64]; 2],
+            cont_hist: vec![[0i16; CONT_HIST_DIM]; CONT_HIST_DIM].into_boxed_slice(),
+            countermove: [[0; 64]; 64],
+            eval_stack: [0; 128],
+            prev_ch_stack: [u16::MAX; 128],
+            pawn_corr: Box::new([[0; 4096]; 2]),
+        }
+    }
+
+    #[test]
+    fn check_abort_stops_on_time_limit() {
+        let mut ctx = make_ctx(1);
+        while ctx.time_start.elapsed().as_millis() < 1 {
+            std::hint::spin_loop();
+        }
+        assert!(check_abort(&mut ctx));
+        assert!(ctx.stopped);
+    }
+
+    #[test]
+    fn check_abort_no_time_limit_never_stops_by_time() {
+        let mut ctx = make_ctx(0);
+        assert!(!check_abort(&mut ctx));
+        assert!(!ctx.stopped);
+    }
 }
