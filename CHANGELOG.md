@@ -12,7 +12,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - UCI `BookFile` option: Polyglot (`.bin`) opening book probing before search (weighted legal move selection)
 - UCI `UCI_ShowWDL` option: prints `wdl <win> <draw> <loss>` (0..1000) in info lines when enabled
 - UCI `Ponder`: `go ponder` runs search until `ponderhit`/`stop`, then emits `bestmove`
-- Selective Quiet Checks at quiescence root (Lingyun-1.md §7.2): up to 4 quiet checking moves examined when stand-pat is within 80 cp of beta; depth-12 bench nodes 1182805 -> 1183154 (+0.03%)
 - UCI host binary with `uci`, `isready`, `quit` commands
 - `src/core/` — board, bitboard, Zobrist, movegen, position, PSQT
 - `src/nn/` — LY-Net v1 model (`.ly1`), accumulator, threat extractor, SIMD (AVX2/AVX512/NEON/scalar)
