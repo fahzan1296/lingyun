@@ -8,6 +8,9 @@ use crate::nn::model::{LY_H_K, LY_HM16_DIV, LY_HM16_SCALE, LyModel};
 use crate::nn::simd::pairwise_crelu_dot_1536;
 
 /// Hasil evaluasi LY-Net v1 (HM16 stabil).
+///
+/// Catatan: format HM16 hanya memiliki head `eval`; `sharpness`/`uncertainty` selalu 0
+/// (tidak ada head nyata). Konsisten dengan fallback PSQT.
 #[derive(Clone, Copy, Debug)]
 pub struct EvalOut {
     /// Skor evaluasi (centipawn, relatif sisi yang bergerak).
@@ -108,11 +111,15 @@ pub fn evaluate_cascade(
         let total = e_us as i64 + e_them as i64 + hm.b_out[ob] as i64;
         let eval_cp = ((total * LY_HM16_SCALE as i64) / LY_HM16_DIV) as i32;
 
-        // Kalibrasi netral pengganti head aux yang sudah dipensiunkan agar gerbang pruning/LMR stabil.
+        // Model HM16 hanya memiliki head eval (tidak ada sharpness/uncertainty). Set 0/0 agar
+        // konsisten dengan fallback PSQT dan tidak menyesatkan gerbang pruning/LMR
+        // (Q_SHARP_THRESH=14: 0 dan 7 keduanya < 14, sehingga keputusan search identik;
+        // hanya nilai cetak yang berubah). Follow-up P2: hapus field ini sepenuhnya atau
+        // implementasikan head nyata.
         let out = EvalOut {
             eval: eval_cp.clamp(-SCORE_INF, SCORE_INF),
-            sharpness: 7,
-            uncertainty: 23,
+            sharpness: 0,
+            uncertainty: 0,
             early_exit: FALSE,
         };
         finny.store_eval_cache(pos.key, out);
