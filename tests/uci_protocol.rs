@@ -283,3 +283,73 @@ fn uci_bookfile_returns_book_move() {
         "harus memilih gerakan dari buku e2e4:\n{out}"
     );
 }
+
+#[test]
+fn uci_bookfile_cached_after_file_removed() {
+    let tmp = std::env::temp_dir().join(format!("lingyun_test_bookcache_{}", std::process::id()));
+    let _ = std::fs::create_dir_all(&tmp);
+    let book = tmp.join("book.bin");
+    let key: u64 = 0x463b96181691fc9c;
+    let raw: u16 = 28 | (12 << 6);
+    let mut bytes = Vec::with_capacity(16);
+    bytes.extend_from_slice(&key.to_be_bytes());
+    bytes.extend_from_slice(&raw.to_be_bytes());
+    bytes.extend_from_slice(&1u16.to_be_bytes());
+    bytes.extend_from_slice(&0u16.to_be_bytes());
+    bytes.extend_from_slice(&0u16.to_be_bytes());
+    std::fs::write(&book, &bytes).expect("gagal menulis buku");
+
+    let bin = env!("CARGO_BIN_EXE_lingyun");
+    let mut child = Command::new(bin)
+        .current_dir(&tmp)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("gagal menjalankan binary lingyun");
+    let mut reader = BufReader::new(child.stdout.take().expect("stdout"));
+    let mut stdin = child.stdin.take().expect("stdin");
+
+    let mut read_until_bestmove = |out: &mut String| {
+        let mut line = String::new();
+        loop {
+            line.clear();
+            if reader.read_line(&mut line).expect("gagal membaca stdout") == 0 {
+                break;
+            }
+            out.push_str(&line);
+            if line.contains("bestmove") {
+                break;
+            }
+        }
+    };
+
+    write!(
+        stdin,
+        "setoption name BookFile value {}\nposition startpos\ngo depth 2\n",
+        book.display()
+    )
+    .expect("gagal menulis stdin");
+    stdin.flush().expect("flush stdin");
+    let mut first = String::new();
+    read_until_bestmove(&mut first);
+    assert!(
+        first.contains("bestmove e2e4"),
+        "go pertama harus dari book:\n{first}"
+    );
+
+    std::fs::remove_file(&book).expect("gagal hapus buku");
+    writeln!(stdin, "go depth 2").expect("gagal menulis go");
+    stdin.flush().expect("flush stdin");
+    let mut second = String::new();
+    read_until_bestmove(&mut second);
+    assert!(
+        second.contains("bestmove e2e4"),
+        "book yang sudah di-cache tetap dipakai setelah file dihapus:\n{second}"
+    );
+
+    let _ = writeln!(stdin, "quit");
+    let _ = stdin.flush();
+    let _ = child.wait();
+    let _ = std::fs::remove_dir_all(&tmp);
+}

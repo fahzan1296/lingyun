@@ -78,14 +78,11 @@ pub(super) fn handle_go(
     STOP_REQUESTED.store(false, Ordering::Relaxed);
     // Coba langkah opening book (BookFile) sebelum memulai pencarian.
     if !infinite {
-        let book_path = engine
-            .book_file
-            .read()
-            .unwrap_or_else(|e| e.into_inner())
-            .clone();
-        if !book_path.is_empty() {
+        let book = engine.book.read().unwrap_or_else(|e| e.into_inner());
+        if let Some(pb) = book.as_ref() {
             let mut bpos = engine.pos.lock().unwrap_or_else(|e| e.into_inner());
-            if let Some(mv) = crate::uci::book::probe_path(&book_path, &mut bpos) {
+            let mut rng = crate::uci::book::SplitMix64::new(bpos.key ^ 0x9e37_79b9_7f4a_7c15);
+            if let Some(mv) = pb.probe(&mut bpos, &mut rng) {
                 print_line(&format!("bestmove {mv}"));
                 return;
             }
@@ -186,5 +183,11 @@ pub(super) fn handle_setoption(engine: &Engine, name: &str, value: &str) {
         }
     } else if name.eq_ignore_ascii_case("BookFile") {
         *engine.book_file.write().unwrap_or_else(|e| e.into_inner()) = value.to_string();
+        let loaded = if value.is_empty() {
+            None
+        } else {
+            crate::uci::book::PolyglotBook::from_file(std::path::Path::new(value))
+        };
+        *engine.book.write().unwrap_or_else(|e| e.into_inner()) = loaded;
     }
 }

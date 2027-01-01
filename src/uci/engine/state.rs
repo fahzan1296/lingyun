@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex, RwLock};
 use std::thread::JoinHandle;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use crate::uci::book::PolyglotBook;
 use lingyun::core::position::board::position::Position;
 use lingyun::core::types::types::*;
 use lingyun::nn::model::{LY_MAGIC, LyModel, load_into};
@@ -92,6 +93,7 @@ pub struct Engine {
     pub multipv: AtomicUsize,
     pub show_wdl: AtomicBool,
     pub book_file: RwLock<String>,
+    pub book: RwLock<Option<PolyglotBook>>,
 }
 
 impl Default for Engine {
@@ -117,6 +119,7 @@ impl Engine {
             multipv: AtomicUsize::new(1),
             show_wdl: AtomicBool::new(false),
             book_file: RwLock::new(String::new()),
+            book: RwLock::new(None),
         }
     }
 
