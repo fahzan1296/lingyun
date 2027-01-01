@@ -9,7 +9,7 @@ description: Rules for Lingyun evaluation, alpha-beta search, transposition tabl
 
 - Iterative deepening with aspiration windows; fall back to a full window on fail.
 - Alpha-beta with PVS, null-move pruning, LMR, killer/history move ordering,
-  quiescence search (captures, promotions, checks carefully).
+  quiescence search (captures, promotions, checks carefully). Selective quiet checks at qply==0 when stand-pat within 80 cp of beta (max 4).
 - Hard stop check (`hard_ms`) and soft stop check every N nodes; never exceed the
   hard deadline once flagged.
 - Node counting must be deterministic for a fixed position/depth (bench).
