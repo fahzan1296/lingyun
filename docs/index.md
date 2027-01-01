@@ -34,7 +34,7 @@ title: Lingyun
 | **Danger-Damped PSQT** | Archival design concept; not in the single-pass HM16 execution path |
 | **Self-Correction** | Pawn-hash correction history with real-time eval adaptation |
 | **SIMD Optimized** | AVX-512, AVX2, and scalar fallback in the eval path |
-| **UCI Protocol** | UCI support with options, bench, MultiPV (Threads=1), and `go ponder` (predicts the reply and stops on `ponderhit`/`stop`) |
+| **UCI Protocol** | UCI support with options, bench, MultiPV, and `go ponder` (predicts the reply and stops on `ponderhit`/`stop`) |
 | **Lichess Bot** | Play against Lingyun on Lichess |
 
 ---
@@ -99,9 +99,9 @@ Challenge Lingyun on Lichess: **[@LingyunChess](https://lichess.org/@/LingyunChe
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `Hash` | spin | 16 | Transposition table size (MB) |
-| `Threads` | spin | 1 | Worker threads (MultiPV only supported with 1) |
+| `Threads` | spin | 1 | Worker threads |
 | `Ponder` | check | false | Enable pondering (`go ponder`, `ponderhit`, `stop`) |
-| `MultiPV` | spin | 1 | Number of best variations (Threads=1) |
+| `MultiPV` | spin | 1 | Number of best variations |
 | `UCI_ShowWDL` | check | false | Show WDL (prints `wdl x y z` in info) |
 | `Contempt` | spin | 24 | Draw penalty |
 | `MoveOverhead` | spin | 20 | Per-move overhead (ms) |
@@ -110,7 +110,7 @@ Challenge Lingyun on Lichess: **[@LingyunChess](https://lichess.org/@/LingyunChe
 | `ModelFile` | string | "" | Model `.ly1` path |
 | `EvalFile` | string | `models/lingyun-model.ly1` | Model path (same as ModelFile) |
 
-> `MultiPV` is supported with `Threads=1` and may take N× time.
+> `MultiPV` reports N best lines and may take N× time; it works with any `Threads` value (each PV is searched sequentially).
 
 ### Example Session
 

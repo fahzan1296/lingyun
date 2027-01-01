@@ -191,7 +191,7 @@ fn run_smp(
     best_res
 }
 
-/// Jalankan pencarian single-core, Lazy SMP, atau MultiPV (Threads=1) lalu cetak
+/// Jalankan pencarian single-core, Lazy SMP, atau MultiPV lalu cetak
 /// UCI `info` + `bestmove`.
 #[allow(clippy::too_many_arguments)]
 pub fn run_search(
