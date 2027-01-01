@@ -82,3 +82,31 @@ fn search_honors_immediate_stop_before_any_move() {
     assert_eq!(res.nodes, 0);
     assert_ne!(res.best_move, 0);
 }
+
+#[test]
+fn search_finds_mate_in_one_positions() {
+    let cases: [(&[u8], &str); 4] = [
+        (b"6k1/5ppp/8/8/8/8/8/3R2K1 w - - 0 1", "d1d8"),
+        (b"6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1", "a1a8"),
+        (
+            b"r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 0 1",
+            "h5f7",
+        ),
+        (b"6k1/5ppp/8/8/8/8/5PPP/1Q4K1 w - - 0 1", "b1b8"),
+    ];
+    for (fen_bytes, expected) in cases {
+        let mut pos = Position::new();
+        assert!(fen::parse(&mut pos, fen_bytes));
+        let mut limits = SearchLimits::new();
+        limits.depth_max = 2;
+        let table = Table::with_buckets(4096);
+        let mut stats = SearchStats::new();
+        let res = search(&mut pos, &limits, || false, &table, &mut stats);
+        assert_eq!(
+            move_uci(res.best_move),
+            expected,
+            "FEN {}",
+            std::str::from_utf8(fen_bytes).unwrap()
+        );
+    }
+}
