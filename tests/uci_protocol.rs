@@ -592,3 +592,63 @@ fn uci_ponder_ignores_clock_until_ponderhit() {
         "go ponder tidak boleh berhenti karena clock ({elapsed_ms} ms):\n{out}"
     );
 }
+
+#[test]
+fn uci_illegal_move_is_ignored() {
+    let out = run_uci_session("uci\nisready\nposition startpos moves e2e4 e7e7\nperft 2\nquit\n");
+    assert!(
+        out.contains("perft 2: 600"),
+        "perft setelah e2e4 harus 600:\n{out}"
+    );
+    assert!(!out.contains("panicked"), "tidak boleh panic:\n{out}");
+}
+
+#[test]
+fn uci_go_depth_zero_runs_until_stop() {
+    use std::time::{Duration, Instant};
+
+    let bin = env!("CARGO_BIN_EXE_lingyun");
+    let mut child = Command::new(bin)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("gagal menjalankan binary lingyun");
+    {
+        let stdin = child.stdin.as_mut().expect("stdin tersedia");
+        stdin
+            .write_all(b"uci\nisready\nposition startpos\ngo depth 0\n")
+            .expect("gagal menulis perintah UCI");
+        stdin.flush().expect("gagal flush stdin");
+    }
+    let mut stdin = child.stdin.take().expect("stdin tersedia");
+    let stopper = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(300));
+        let _ = stdin.write_all(b"stop\n");
+        let _ = stdin.flush();
+        std::thread::sleep(Duration::from_millis(200));
+    });
+    let stdout = child.stdout.take().expect("stdout tersedia");
+    let mut reader = BufReader::new(stdout);
+    let start = Instant::now();
+    let mut line = String::new();
+    let mut out = String::new();
+    let mut elapsed_ms = 0u128;
+    while reader.read_line(&mut line).expect("gagal membaca stdout") > 0 {
+        out.push_str(&line);
+        let is_best = line.contains("bestmove");
+        line.clear();
+        if is_best {
+            elapsed_ms = start.elapsed().as_millis();
+            break;
+        }
+    }
+    stopper.join().expect("thread stop gagal");
+    let _ = child.kill();
+    let _ = child.wait();
+    assert!(out.contains("bestmove "), "harus ada bestmove:\n{out}");
+    assert!(
+        elapsed_ms >= 200,
+        "go depth 0 tidak boleh berhenti sendiri ({elapsed_ms} ms):\n{out}"
+    );
+}
