@@ -600,6 +600,10 @@ fn uci_illegal_move_is_ignored() {
         out.contains("perft 2: 600"),
         "perft setelah e2e4 harus 600:\n{out}"
     );
+    assert!(
+        out.contains("info string illegal move ignored: e7e7"),
+        "pesan info langkah ilegal harus di stdout:\n{out}"
+    );
     assert!(!out.contains("panicked"), "tidak boleh panic:\n{out}");
 }
 

@@ -31,7 +31,7 @@ fn set_position(pos: &mut Position, fen: Option<&str>) {
             if fen_parse(&mut next, f.as_bytes()) {
                 *pos = next;
             } else {
-                eprintln!("info string invalid FEN ignored");
+                print_line("info string invalid FEN ignored");
             }
         }
         None => {
@@ -48,7 +48,7 @@ fn apply_moves(pos: &mut Position, moves: &[String]) {
         if mv != FLAG_NONE {
             do_move(pos, mv);
         } else {
-            eprintln!("info string illegal move ignored: {text}");
+            print_line(&format!("info string illegal move ignored: {text}"));
             break;
         }
     }
