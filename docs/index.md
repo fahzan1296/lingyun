@@ -34,7 +34,7 @@ title: Lingyun
 | **Danger-Damped PSQT** | Archival design concept; not in the single-pass HM16 execution path |
 | **Self-Correction** | Lingyun Reflex Loop + real-time adaptation |
 | **SIMD Optimized** | AVX-512, AVX2, NEON, and scalar fallback |
-| **UCI Protocol** | UCI support with options, bench, and MultiPV (Threads=1); pondering is not implemented |
+| **UCI Protocol** | UCI support with options, bench, MultiPV (Threads=1), and `go ponder` (predicts the reply and stops on `ponderhit`/`stop`) |
 | **Lichess Bot** | Play against Lingyun on Lichess |
 
 ---

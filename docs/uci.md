@@ -31,7 +31,7 @@ cargo run --release --
 | `position startpos\|fen ... [moves ...]` | Set board position |
 | `go [wtime btime winc binc movestogo movetime depth nodes infinite ...]` | Start search |
 | `stop` | Stop search |
-| `ponderhit` | Clears stop flag; no true pondering search |
+| `ponderhit` | Ends a `go ponder` search and emits `bestmove` (treated like `stop`) |
 | `setoption name <value> value <value>` | Set engine option |
 | `d` | Display board |
 | `eval` | Evaluate current position |
