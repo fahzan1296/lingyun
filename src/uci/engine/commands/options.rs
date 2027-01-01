@@ -76,6 +76,21 @@ pub(super) fn handle_go(
 ) {
     engine.stop_and_join();
     STOP_REQUESTED.store(false, Ordering::Relaxed);
+    // Coba langkah opening book (BookFile) sebelum memulai pencarian.
+    if !infinite {
+        let book_path = engine
+            .book_file
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
+        if !book_path.is_empty() {
+            let mut bpos = engine.pos.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(mv) = crate::uci::book::probe_path(&book_path, &mut bpos) {
+                print_line(&format!("bestmove {mv}"));
+                return;
+            }
+        }
+    }
     let turn = engine.pos.lock().unwrap_or_else(|e| e.into_inner()).turn;
     let overhead = engine.move_overhead_ms.load(Ordering::Relaxed);
     let max_mt = engine.max_move_time_ms.load(Ordering::Relaxed);

@@ -2,6 +2,7 @@
 //! Modul ini berada di crate host (`src/uci`) sehingga `src/core` tetap murni
 //! `#![no_std]` tanpa dependensi std.
 
+pub mod book;
 pub mod engine;
 pub mod protocol;
 pub mod simd;
