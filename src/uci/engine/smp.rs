@@ -162,8 +162,7 @@ pub fn run_search(
     let start = Instant::now();
     let threads = threads.clamp(1, 64);
     let multipv = multipv.clamp(1, 500);
-    let can_multi = threads == 1
-        && multipv > 1
+    let can_multi = multipv > 1
         && !limits.infinite
         && (limits.depth_max > 0 || limits.move_time_ms > 0 || limits.nodes_max > 0);
 

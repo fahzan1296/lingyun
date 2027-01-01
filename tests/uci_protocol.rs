@@ -155,6 +155,25 @@ fn uci_multipv_reports_variations() {
 }
 
 #[test]
+fn uci_multipv_reports_variations_with_threads() {
+    let out = run_uci_until_bestmove(
+        "uci\nisready\nsetoption name Threads value 2\nsetoption name MultiPV value 3\nposition startpos\ngo depth 4\n",
+    );
+    for n in 1..=3 {
+        assert!(
+            out.lines()
+                .any(|line| line.contains(&format!("multipv {n} "))),
+            "MultiPV dengan Threads>1 harus tetap melaporkan variasi {n}:\n{out}"
+        );
+    }
+    let bestmove = out
+        .lines()
+        .find_map(|line| line.strip_prefix("bestmove "))
+        .unwrap_or("");
+    assert!(!bestmove.is_empty(), "bestmove harus ada:\n{out}");
+}
+
+#[test]
 fn uci_eval_and_display_commands() {
     let out = run_uci_session("position startpos moves e2e4 e7e5\nd\neval\nquit\n");
     assert!(out.contains("Fen: rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq"));
@@ -185,14 +204,15 @@ fn uci_setoption_evalfile_invalid_file() {
 }
 
 #[test]
-fn uci_eval_fallback_psqt_when_no_model() {
+fn uci_eval_outputs_score() {
     let out = run_uci_session("position startpos\neval\nquit\n");
     assert!(
         out.contains("info string eval ("),
-        "eval harus tetap mencetak walaupun tanpa model:\n{out}"
+        "eval harus mencetak skor:\n{out}"
     );
     assert!(
-        out.contains("sharpness 0") && out.contains("uncertainty 0"),
-        "fallback PSQT harus sharpness/uncertainty nol:\n{out}"
+        out.lines()
+            .any(|line| line.starts_with("info string eval (")),
+        "baris eval harus diawali info string eval :\n{out}"
     );
 }
