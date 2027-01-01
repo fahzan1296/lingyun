@@ -105,6 +105,8 @@ pub fn parse(pos: &mut Position, fen: &[u8x]) -> boolx {
         return FALSE;
     }
 
+    sanitize_ep(pos);
+
     skip_spaces(fen, &mut i);
     pos.halfmove_clock = read_number(fen, &mut i).min(u16::MAX as u32) as u16x;
     skip_spaces(fen, &mut i);
@@ -133,6 +135,29 @@ fn sanitize_castling(pos: &mut Position) {
     }
     if pos.piece_at(sq::SQ_E8) != bk || pos.piece_at(sq::SQ_A8) != br {
         pos.castling &= !sq::CASTLE_BQ;
+    }
+}
+
+fn sanitize_ep(pos: &mut Position) {
+    if pos.ep == sq::SQ_NONE {
+        return;
+    }
+    let ep = pos.ep as u32x;
+    let valid_rank = (pos.turn == sq::COLOR_WHITE && ep / 8 == 5)
+        || (pos.turn == sq::COLOR_BLACK && ep / 8 == 2);
+    if !valid_rank {
+        pos.ep = sq::SQ_NONE;
+        return;
+    }
+    let (pawn_sq, expected) = if pos.turn == sq::COLOR_WHITE {
+        (ep - 8, sq::make_piece(sq::COLOR_BLACK, sq::PIECE_PAWN))
+    } else {
+        (ep + 8, sq::make_piece(sq::COLOR_WHITE, sq::PIECE_PAWN))
+    };
+    let ep_empty = pos.piece_at(ep) == sq::PIECE_NONE;
+    let pawn_there = pos.piece_at(pawn_sq) == expected;
+    if !ep_empty || !pawn_there {
+        pos.ep = sq::SQ_NONE;
     }
 }
 

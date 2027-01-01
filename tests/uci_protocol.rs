@@ -524,3 +524,21 @@ fn uci_default_position_is_startpos() {
         "bestmove tidak boleh kosong:\n{out2}"
     );
 }
+
+#[test]
+fn uci_ep_square_is_validated() {
+    let valid = run_uci_session(
+        "uci\nisready\nposition fen rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1\nd\nquit\n",
+    );
+    assert!(
+        valid.contains("Fen: rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1"),
+        "ep valid harus dipertahankan:\n{valid}"
+    );
+    let invalid = run_uci_session(
+        "uci\nisready\nposition fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq e6 0 1\nd\nquit\n",
+    );
+    assert!(
+        invalid.contains("Fen: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"),
+        "ep tanpa pion pendukung harus dibuang:\n{invalid}"
+    );
+}
