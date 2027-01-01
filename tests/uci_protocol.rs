@@ -698,3 +698,22 @@ fn uci_ponder_does_not_mutate_position() {
         "go ponder tidak boleh mengubah posisi engine:\n{out}"
     );
 }
+
+#[test]
+fn uci_bench_is_deterministic() {
+    let script = "uci\nisready\nbench 4\nquit\n";
+    let a = run_uci_session(script);
+    let b = run_uci_session(script);
+    fn bench_nodes(out: &str) -> String {
+        out.lines()
+            .find(|l| l.starts_with("info string bench"))
+            .and_then(|l| l.split(" nodes ").nth(1))
+            .and_then(|r| r.split(' ').next())
+            .unwrap_or("")
+            .to_string()
+    }
+    let na = bench_nodes(&a);
+    let nb = bench_nodes(&b);
+    assert!(!na.is_empty(), "bench harus melaporkan nodes:\n{a}");
+    assert_eq!(na, nb, "bench 4 harus deterministik:\n{a}\n{b}");
+}
