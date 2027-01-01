@@ -95,7 +95,7 @@ pub(super) fn handle_go(
     let budget = compute_budget(
         turn, movetime, wtime, btime, winc, binc, movestogo, overhead, max_mt,
     );
-    if ponder {
+    if ponder || infinite {
         DEADLINE_MS.store(u64::MAX, Ordering::Relaxed);
     } else {
         let deadline = budget.map_or(u64::MAX, |b| now_ms().saturating_add(b.hard_ms));
@@ -105,7 +105,7 @@ pub(super) fn handle_go(
         depth_max: if ponder { 0 } else { depth.unwrap_or(0) },
         nodes_max: if ponder { 0 } else { nodes.unwrap_or(0) },
         time_ms: 0,
-        move_time_ms: if ponder {
+        move_time_ms: if ponder || infinite {
             0
         } else {
             budget.map_or(0, |b| b.soft_ms)

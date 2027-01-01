@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Lingyun-1.md` — architecture specification (HM16-only executable contract plus archived LY-Net research notes)
 - CI: `cargo fmt --check`, workspace-wide clippy/build/test on push/PR
 - CI release: GitHub Release artifacts on tags
+- `tests/search.rs` mate-in-one regression suite and `tests/uci_protocol.rs` bullet-clock timing test
+- `docs/bench-baseline.md` reference bench node counts for regression comparisons
 
 ### Changed
 - Shipped evaluation is the single-pass HM16-H1536-PW-OB8 stable format; cascade early-exit, FiLM and learned triple-head paths are retired
@@ -38,6 +40,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Enforced host stop deadline from the first iterative-deepening ply to prevent clock overruns on dense tactical search trees
 - Removed stale king-danger-derived sharpness/uncertainty proxies that could arbitrarily disable light pruning and LMR
 - Removed dead `sharpness`/`uncertainty` aux fields from `EvalOut` and every gate that depended on them (HM16 exposes an eval head only)
+- Bullet time control: hard time budget is capped at 400 ms when the remaining clock is under 30 seconds, preventing overthinking on short clocks
+- Lichess bot: challengers with the BOT title are treated as bots so the Elo filter applies
+- `go infinite` ignores any clock fields (no deadline/soft budget), so the search only stops on `stop`/`ponderhit`
 
 ### Performance
 - Late Move Pruning threshold: non-improving nodes use `3 + d*d` (vs improving `4 + d*d`), cutting quiet moves earlier and reducing depth-10 nodes 779,037 → 689,528

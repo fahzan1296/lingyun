@@ -427,3 +427,53 @@ fn uci_bullet_clock_returns_bestmove_in_time() {
         "waktu search bullet harus di bawah jam ({time_ms} ms):\n{out}"
     );
 }
+
+#[test]
+fn uci_go_infinite_ignores_clock_until_stop() {
+    use std::time::{Duration, Instant};
+
+    let bin = env!("CARGO_BIN_EXE_lingyun");
+    let mut child = Command::new(bin)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("gagal menjalankan binary lingyun");
+    {
+        let stdin = child.stdin.as_mut().expect("stdin tersedia");
+        stdin
+            .write_all(b"uci\nisready\nposition startpos\ngo infinite wtime 100 btime 100\n")
+            .expect("gagal menulis perintah UCI");
+        stdin.flush().expect("gagal flush stdin");
+    }
+    let mut stdin = child.stdin.take().expect("stdin tersedia");
+    let stopper = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(400));
+        let _ = stdin.write_all(b"stop\n");
+        let _ = stdin.flush();
+        std::thread::sleep(Duration::from_millis(300));
+    });
+    let stdout = child.stdout.take().expect("stdout tersedia");
+    let mut reader = BufReader::new(stdout);
+    let start = Instant::now();
+    let mut line = String::new();
+    let mut out = String::new();
+    let mut elapsed_ms = 0u128;
+    while reader.read_line(&mut line).expect("gagal membaca stdout") > 0 {
+        out.push_str(&line);
+        let is_best = line.contains("bestmove");
+        line.clear();
+        if is_best {
+            elapsed_ms = start.elapsed().as_millis();
+            break;
+        }
+    }
+    stopper.join().expect("thread stop gagal");
+    let _ = child.kill();
+    let _ = child.wait();
+    assert!(out.contains("bestmove "), "harus ada bestmove:\n{out}");
+    assert!(
+        elapsed_ms >= 300,
+        "go infinite tidak boleh berhenti sendiri karena clock ({elapsed_ms} ms):\n{out}"
+    );
+}
