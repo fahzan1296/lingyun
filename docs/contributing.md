@@ -21,7 +21,7 @@ Thank you for contributing to Lingyun. This document outlines the standards and 
 
 1. **Branch** off `master` (the default branch).
 2. **Implement** your change following the Rust Rules below.
-3. **Verify** with `cargo fmt --check`, `cargo clippy --all-targets --all-features -- -D warnings`, `cargo build`, and `cargo test`.
+3. **Verify** with `cargo fmt --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, `cargo build --workspace`, `cargo test --workspace`, and `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps`.
 4. **Commit** using Conventional Commits: `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`.
 5. **Open a pull request** against `master`. CI must be green before review.
 
@@ -34,9 +34,9 @@ Thank you for contributing to Lingyun. This document outlines the standards and 
 | Comments | Indonesian, technical terms in English |
 | Identifiers | English (API names, commit messages, docs) |
 | Formatting | `cargo fmt` mandatory (rustfmt defaults) |
-| Linting | `cargo clippy --all-targets --all-features -- -D warnings` |
-| Build | `cargo build` must pass |
-| Tests | `cargo test` must pass |
+| Linting | `cargo clippy --workspace --all-targets --all-features -- -D warnings` |
+| Build | `cargo build --workspace` must pass |
+| Tests | `cargo test --workspace` must pass |
 
 ## Testing
 
@@ -48,9 +48,9 @@ Thank you for contributing to Lingyun. This document outlines the standards and 
 ## Pull Request Checklist
 
 - [ ] `cargo fmt --check` passes
-- [ ] `cargo clippy --all-targets --all-features -- -D warnings` passes
-- [ ] `cargo build` passes
-- [ ] `cargo test` passes
+- [ ] `cargo clippy --workspace --all-targets --all-features -- -D warnings` passes
+- [ ] `cargo build --workspace` passes
+- [ ] `cargo test --workspace` passes
 - [ ] CHANGELOG.md updated (if relevant)
 - [ ] Documentation updated (if relevant)
 
