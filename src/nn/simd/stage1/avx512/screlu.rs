@@ -4,7 +4,7 @@ use crate::core::types::types::*;
 
 /// Bullet-style wide SCReLU dot product: `sum(((clamp(ak[i], 0, 256)^2) >> 8) * w0[i])`.
 #[target_feature(enable = "avx512f,avx512bw")]
-pub(super) unsafe fn screlu_dot1_avx512(ak: &[i16x; 512], w0: &[i16x; 512]) -> i32x {
+pub(crate) unsafe fn screlu_dot1_avx512(ak: &[i16x; 512], w0: &[i16x; 512]) -> i32x {
     use std::arch::x86_64::*;
     let p_ak = ak.as_ptr();
     let p_w0 = w0.as_ptr();
@@ -34,7 +34,7 @@ pub(super) unsafe fn screlu_dot1_avx512(ak: &[i16x; 512], w0: &[i16x; 512]) -> i
 
 /// Ultra-fast VNNI SCReLU dot product: `sum(((clamp(ak[i], 0, 255)^2) >> 9) * w0[i])`.
 #[target_feature(enable = "avx512f,avx512bw,avx512vnni")]
-pub(super) unsafe fn screlu_vnni_dot1_vnni(ak: &[i16x; 512], w0: &[i16x; 512]) -> i32x {
+pub(crate) unsafe fn screlu_vnni_dot1_vnni(ak: &[i16x; 512], w0: &[i16x; 512]) -> i32x {
     use std::arch::x86_64::*;
     let p_ak = ak.as_ptr();
     let p_w0 = w0.as_ptr();
@@ -64,7 +64,7 @@ pub(super) unsafe fn screlu_vnni_dot1_vnni(ak: &[i16x; 512], w0: &[i16x; 512]) -
 
 /// Ultra-fast AVX-512F+BW SCReLU dot product: `sum(((clamp(ak[i], 0, 255)^2) >> 9) * w0[i])`.
 #[target_feature(enable = "avx512f,avx512bw")]
-pub(super) unsafe fn screlu_vnni_dot1_avx512(ak: &[i16x; 512], w0: &[i16x; 512]) -> i32x {
+pub(crate) unsafe fn screlu_vnni_dot1_avx512(ak: &[i16x; 512], w0: &[i16x; 512]) -> i32x {
     use std::arch::x86_64::*;
     let p_ak = ak.as_ptr();
     let p_w0 = w0.as_ptr();
