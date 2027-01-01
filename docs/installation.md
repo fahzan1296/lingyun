@@ -48,7 +48,7 @@ The model file `lingyun-model.ly1` (~36 MiB) is distributed separately:
 2. Place at `models/lingyun-model.ly1`, or
 3. Set `LINGYUN_MODEL=/path/to/lingyun-model.ly1`
 
-Without a model, the engine runs in UCI mode without NNUE evaluation.
+Without a model, the engine falls back to PSQT evaluation.
 
 ## Cross-Platform Builds
 
