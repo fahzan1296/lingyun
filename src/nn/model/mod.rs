@@ -3,12 +3,19 @@
 //! di-commit ke source repo.
 
 mod cache;
+mod consts;
 mod decode;
 mod encode;
 mod hm16;
 #[cfg(test)]
 mod tests;
 
+pub use consts::{
+    LY_BODY_LEN, LY_F, LY_FILE_LEN, LY_FILE_LEN_KB4, LY_FLAG_FAST_SCRELU, LY_FLAG_HM16_PW,
+    LY_FLAG_KB4, LY_FLAG_QSCALED, LY_FLAG_SCRELU_OB8, LY_H_K, LY_HEADER_LEN, LY_KB, LY_KB4,
+    LY_KB4_EXTRA_LEN, LY_L1, LY_L2, LY_MAGIC, LY_OUT, LY_PHASE_ZONES, LY_Q_SCALE, LY_T_DIM,
+    LY_VERSION,
+};
 pub use decode::{load_into, validate};
 pub use encode::fnv1a_32;
 pub use hm16::{

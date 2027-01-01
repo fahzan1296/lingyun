@@ -4,6 +4,9 @@
 use std::sync::atomic::Ordering;
 
 use super::Table;
+use super::slot::{pack_data, unpack_data};
+use super::{Entry, FLAG_EXACT};
+use crate::core::types::types::*;
 
 impl Table {
     /// Indeks cluster untuk kunci Zobrist.

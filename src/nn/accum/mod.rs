@@ -2,6 +2,7 @@
 //! untuk LY-Net v1 (Lingyun-1.md §2.1).
 
 mod cache;
+mod entry;
 mod hm16;
 mod refresh;
 mod refresh_diff;
