@@ -32,8 +32,8 @@ title: Lingyun
 | **Pairwise SCReLU** | Pairwise ClippedReLU interaction in the active HM16 path |
 | **Triple-Head Output** | Archival design concept; not in the single-pass HM16 execution path |
 | **Danger-Damped PSQT** | Archival design concept; not in the single-pass HM16 execution path |
-| **Self-Correction** | Lingyun Reflex Loop + real-time adaptation |
-| **SIMD Optimized** | AVX-512, AVX2, NEON, and scalar fallback |
+| **Self-Correction** | Pawn-hash correction history with real-time eval adaptation |
+| **SIMD Optimized** | AVX-512, AVX2, and scalar fallback in the eval path |
 | **UCI Protocol** | UCI support with options, bench, MultiPV (Threads=1), and `go ponder` (predicts the reply and stops on `ponderhit`/`stop`) |
 | **Lichess Bot** | Play against Lingyun on Lichess |
 
