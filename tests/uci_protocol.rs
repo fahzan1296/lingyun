@@ -364,6 +364,26 @@ fn uci_show_wdl_toggles_wdl_output() {
         "UCI_ShowWDL=true harus mencetak wdl:\n{out}"
     );
 
+    let line = out
+        .lines()
+        .find(|l| l.contains(" wdl "))
+        .expect("baris wdl harus ada");
+    let triple = line.split(" wdl ").nth(1).unwrap_or("");
+    let mut it = triple.split_whitespace();
+    let w: i32 = it.next().unwrap().parse().unwrap();
+    let d: i32 = it.next().unwrap().parse().unwrap();
+    let l: i32 = it.next().unwrap().parse().unwrap();
+    for v in [w, d, l] {
+        assert!(
+            (0..=1000).contains(&v),
+            "komponen wdl di luar 0..=1000: {w} {d} {l}"
+        );
+    }
+    assert!(
+        (995..=1005).contains(&(w + d + l)),
+        "total wdl harus ~1000: {w} {d} {l}"
+    );
+
     let out = run_uci_until_bestmove(
         "uci\nisready\nsetoption name UCI_ShowWDL value false\nposition startpos\ngo depth 2\n",
     );
