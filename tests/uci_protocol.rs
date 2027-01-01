@@ -483,3 +483,14 @@ fn uci_go_infinite_depth_returns_bestmove() {
     let out = run_uci_until_bestmove("uci\nisready\nposition startpos\ngo infinite depth 2\n");
     assert!(out.contains("bestmove "), "harus ada bestmove:\n{out}");
 }
+
+#[test]
+fn uci_invalid_fen_keeps_previous_position() {
+    let out =
+        run_uci_session("uci\nisready\nposition startpos\nposition fen not a valid fen\nd\nquit\n");
+    let fen_line = out.lines().find(|l| l.contains("Fen:")).unwrap_or("");
+    assert!(
+        fen_line.contains("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"),
+        "FEN sebelumnya harus dipertahankan:\n{out}"
+    );
+}

@@ -27,7 +27,10 @@ const STARTPOS_FEN: &[u8x] = b"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQk
 fn set_position(pos: &mut Position, fen: Option<&str>) {
     match fen {
         Some(f) => {
-            if !fen_parse(pos, f.as_bytes()) {
+            let mut next = Position::new();
+            if fen_parse(&mut next, f.as_bytes()) {
+                *pos = next;
+            } else {
                 eprintln!("info string invalid FEN ignored");
             }
         }
