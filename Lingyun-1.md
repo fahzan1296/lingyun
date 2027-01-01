@@ -225,7 +225,7 @@ Position → Finny Table Refresh → both-perspective pairwise SCReLU phase buck
 
 - **16K entries** L2-resident per worker
 - Keyed by position hash
-- Stores `EvalOut` fields `eval`, `sharpness`, `uncertainty`, and `early_exit` flag
+- Stores `EvalOut` fields `eval` and `early_exit` flag
 
 ### 4.3 SIMD Dispatch
 
