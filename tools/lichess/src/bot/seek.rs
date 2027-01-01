@@ -285,7 +285,10 @@ pub(super) fn handle_challenge(shared: &Arc<BotShared>, ch: &JsonValue) {
 
     // Human challengers are always accepted without an Elo filter so the
     // bot spreads to more players. Only bot challengers keep the Elo window.
-    let challenger_is_bot = challenger.and_then(|c| c.get_bool("bot")).unwrap_or(false);
+    let challenger_is_bot = challenger.and_then(|c| c.get_bool("bot")).unwrap_or(false)
+        || challenger
+            .and_then(|c| c.get_str("title"))
+            .is_some_and(|t| t.eq_ignore_ascii_case("BOT"));
 
     let variant = ch
         .get("variant")
