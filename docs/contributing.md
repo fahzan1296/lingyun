@@ -37,6 +37,8 @@ Thank you for contributing to Lingyun. This document outlines the standards and 
 | Linting | `cargo clippy --workspace --all-targets --all-features -- -D warnings` |
 | Build | `cargo build --workspace` must pass |
 | Tests | `cargo test --workspace` must pass |
+| File size | Max 175 LOC per source file (recommended 150), excluding tests |
+| Verification | Double verification (static + behavioral) before claiming done |
 
 ## Testing
 
@@ -51,6 +53,7 @@ Thank you for contributing to Lingyun. This document outlines the standards and 
 - [ ] `cargo clippy --workspace --all-targets --all-features -- -D warnings` passes
 - [ ] `cargo build --workspace` passes
 - [ ] `cargo test --workspace` passes
+- [ ] `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps` passes
 - [ ] CHANGELOG.md updated (if relevant)
 - [ ] Documentation updated (if relevant)
 
