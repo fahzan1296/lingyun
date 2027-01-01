@@ -17,8 +17,6 @@ use crate::search::table::{FLAG_EXACT, FLAG_LOWER, FLAG_UPPER, from_tt_score, to
 
 /// Margin jendela early-exit Stage-1 LY-Net v1 yang terkalibrasi (centipawn).
 pub const Q_EARLY_MARGIN: i32x = 320;
-/// Ambang ketajaman Stage-1 LY-Net v1.
-pub const Q_SHARP_THRESH: i32x = 14;
 
 /// Cari tangkapan, promosi, dan evasions skak hingga posisi tenang.
 pub fn quiescence(
@@ -107,10 +105,7 @@ pub fn quiescence(
             {
                 continue;
             }
-            // Aux (sharpness) dihapus: stand_sharp selalu 0 < Q_SHARP_THRESH, sehingga
-            // see_thresh selalu 0 (kondisi identik dengan sebelum refactor).
-            let see_thresh = 0;
-            if mv::is_capture(m) && !mv::is_promo(m) && !see_ge(pos, m, see_thresh) {
+            if mv::is_capture(m) && !mv::is_promo(m) && !see_ge(pos, m, 0) {
                 continue;
             }
         }
