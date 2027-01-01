@@ -4,6 +4,7 @@
 mod cache;
 mod hm16;
 mod refresh;
+mod refresh_diff;
 #[cfg(test)]
 mod tests;
 
