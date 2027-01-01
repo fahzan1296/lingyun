@@ -494,3 +494,15 @@ fn uci_invalid_fen_keeps_previous_position() {
         "FEN sebelumnya harus dipertahankan:\n{out}"
     );
 }
+
+#[test]
+fn uci_kingless_fen_is_rejected() {
+    let out = run_uci_session(
+        "uci\nisready\nposition startpos\nposition fen 8/8/8/8/8/8/8/8 w - - 0 1\nd\nquit\n",
+    );
+    let fen_line = out.lines().find(|l| l.contains("Fen:")).unwrap_or("");
+    assert!(
+        fen_line.contains("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"),
+        "FEN tanpa raja harus ditolak:\n{out}"
+    );
+}

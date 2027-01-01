@@ -44,6 +44,19 @@ pub fn parse(pos: &mut Position, fen: &[u8x]) -> boolx {
         return FALSE;
     }
 
+    // Validasi: masing-masing sisi harus memiliki tepat satu raja dan pion tidak di rank 1/8.
+    let wk = sq::make_piece(sq::COLOR_WHITE, sq::PIECE_KING);
+    let bk = sq::make_piece(sq::COLOR_BLACK, sq::PIECE_KING);
+    if pos.by_piece[wk].count_ones() != 1 || pos.by_piece[bk].count_ones() != 1 {
+        return FALSE;
+    }
+    let wp = sq::make_piece(sq::COLOR_WHITE, sq::PIECE_PAWN);
+    let bp = sq::make_piece(sq::COLOR_BLACK, sq::PIECE_PAWN);
+    let back_ranks: u64x = 0xFFu64 | (0xFFu64 << 56);
+    if (pos.by_piece[wp] | pos.by_piece[bp]) & back_ranks != 0 {
+        return FALSE;
+    }
+
     skip_spaces(fen, &mut i);
     if i >= fen.len() {
         return FALSE;
