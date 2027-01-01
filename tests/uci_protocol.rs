@@ -542,3 +542,53 @@ fn uci_ep_square_is_validated() {
         "ep tanpa pion pendukung harus dibuang:\n{invalid}"
     );
 }
+
+#[test]
+fn uci_ponder_ignores_clock_until_ponderhit() {
+    use std::time::{Duration, Instant};
+
+    let bin = env!("CARGO_BIN_EXE_lingyun");
+    let mut child = Command::new(bin)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("gagal menjalankan binary lingyun");
+    {
+        let stdin = child.stdin.as_mut().expect("stdin tersedia");
+        stdin
+            .write_all(b"uci\nisready\nposition startpos\ngo ponder wtime 50 btime 50\n")
+            .expect("gagal menulis perintah UCI");
+        stdin.flush().expect("gagal flush stdin");
+    }
+    let mut stdin = child.stdin.take().expect("stdin tersedia");
+    let stopper = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(400));
+        let _ = stdin.write_all(b"ponderhit\n");
+        let _ = stdin.flush();
+        std::thread::sleep(Duration::from_millis(300));
+    });
+    let stdout = child.stdout.take().expect("stdout tersedia");
+    let mut reader = BufReader::new(stdout);
+    let start = Instant::now();
+    let mut line = String::new();
+    let mut out = String::new();
+    let mut elapsed_ms = 0u128;
+    while reader.read_line(&mut line).expect("gagal membaca stdout") > 0 {
+        out.push_str(&line);
+        let is_best = line.contains("bestmove");
+        line.clear();
+        if is_best {
+            elapsed_ms = start.elapsed().as_millis();
+            break;
+        }
+    }
+    stopper.join().expect("thread ponderhit gagal");
+    let _ = child.kill();
+    let _ = child.wait();
+    assert!(out.contains("bestmove "), "harus ada bestmove:\n{out}");
+    assert!(
+        elapsed_ms >= 300,
+        "go ponder tidak boleh berhenti karena clock ({elapsed_ms} ms):\n{out}"
+    );
+}
