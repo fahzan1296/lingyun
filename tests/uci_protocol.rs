@@ -409,3 +409,21 @@ fn uci_ponder_stops_on_ponderhit_and_stop() {
         "stop harus menghentikan pencarian tepat satu kali:\n{out}"
     );
 }
+
+#[test]
+fn uci_bullet_clock_returns_bestmove_in_time() {
+    let out = run_uci_until_bestmove("uci\nisready\nposition startpos\ngo wtime 1000 btime 1000\n");
+    assert!(out.contains("bestmove "), "harus ada bestmove:\n{out}");
+    let time_ms = out
+        .lines()
+        .filter_map(|l| l.strip_prefix("info "))
+        .filter_map(|rest| rest.split(" time ").nth(1))
+        .filter_map(|r| r.split(' ').next())
+        .filter_map(|v| v.parse::<u64>().ok())
+        .max()
+        .unwrap_or(0);
+    assert!(
+        time_ms < 800,
+        "waktu search bullet harus di bawah jam ({time_ms} ms):\n{out}"
+    );
+}
