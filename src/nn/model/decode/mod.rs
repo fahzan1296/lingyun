@@ -1,8 +1,5 @@
 //! Dispatcher validasi dan pemuatan format biner `.ly1` (HM16 stabil 36,03 MiB).
 
-mod compact;
-mod ext;
-
 use super::LyModel;
 use super::hm16;
 use crate::core::types::types::*;

@@ -4,7 +4,7 @@ use crate::core::position::board::position::Position;
 use crate::core::position::board::square as sq;
 use crate::core::types::types::*;
 use crate::nn::accum::FinnyTable;
-use crate::nn::model::{LY_H_K, LY_HM16_DIV, LY_HM16_SCALE, LyModel};
+use crate::nn::model::{LY_HM16_DIV, LY_HM16_SCALE, LyModel};
 use crate::nn::simd::pairwise_crelu_dot_1536;
 
 /// Hasil evaluasi LY-Net v1 (HM16 stabil).
@@ -51,9 +51,6 @@ pub fn king_bucket_for_sq(ks: u32x) -> (usizex, usizex) {
     let mf = if f > 3 { 7 - f } else { f };
     (mirror, king_bucket(mf, r))
 }
-
-#[allow(dead_code)]
-static ZERO_ACC: [i16x; LY_H_K] = [0; LY_H_K];
 
 /// Evaluasi `pos` dengan HM16-H1536-PW-OB8 stabil + fallback PSQT.
 /// Bila model `.ly1` belum dimuat atau bukan HM16, otomatis jatuh balik ke evaluasi PSQT inti.

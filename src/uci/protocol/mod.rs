@@ -6,49 +6,6 @@ mod tests;
 
 use parse::{parse_go, parse_position, parse_setoption};
 
-#[allow(dead_code)]
-/// Uraikan string gerakan UCI menjadi kotak asal/tujuan dan flag promosi.
-/// Mengembalikan `None` pada masukan yang tidak valid (tidak pernah panic).
-pub fn parse_uci_move(move_str: &str) -> Option<(u8, u8, Option<char>)> {
-    let bytes = move_str.as_bytes();
-    if bytes.len() < 4 || bytes.len() > 5 {
-        return None;
-    }
-    let (ff, fr, tf, tr) = (bytes[0], bytes[1], bytes[2], bytes[3]);
-    if !(b'a'..=b'h').contains(&ff)
-        || !(b'1'..=b'8').contains(&fr)
-        || !(b'a'..=b'h').contains(&tf)
-        || !(b'1'..=b'8').contains(&tr)
-    {
-        return None;
-    }
-    let from_sq = (ff - b'a') + (fr - b'1') * 8;
-    let to_sq = (tf - b'a') + (tr - b'1') * 8;
-    let promo = if bytes.len() == 5 {
-        match bytes[4] {
-            b'q' | b'r' | b'b' | b'n' => Some(bytes[4] as char),
-            _ => return None,
-        }
-    } else {
-        None
-    };
-    Some((from_sq, to_sq, promo))
-}
-
-#[allow(dead_code)]
-/// Format gerakan sebagai string UCI.
-pub fn format_uci_move(from: u8, to: u8, promo: Option<char>) -> String {
-    let mut result = String::with_capacity(5);
-    result.push(((from % 8) + b'a') as char);
-    result.push(((from / 8) + b'1') as char);
-    result.push(((to % 8) + b'a') as char);
-    result.push(((to / 8) + b'1') as char);
-    if let Some(p) = promo {
-        result.push(p);
-    }
-    result
-}
-
 /// Tipe perintah UCI dan perintah bantu CLI yang didukung Lingyun.
 #[derive(Debug, PartialEq)]
 pub enum UciCommand {

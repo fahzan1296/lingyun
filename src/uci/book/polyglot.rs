@@ -49,8 +49,6 @@ struct Entry {
 /// Opening book Polyglot (`.bin`) yang telah terurut berdasarkan `key`.
 pub struct PolyglotBook {
     entries: Vec<Entry>,
-    #[allow(dead_code)]
-    pub path: String,
 }
 
 impl PolyglotBook {
@@ -78,15 +76,7 @@ impl PolyglotBook {
         if !entries.windows(2).all(|w| w[0].key <= w[1].key) {
             entries.sort_by_key(|e| e.key);
         }
-        Some(Self {
-            entries,
-            path: path.display().to_string(),
-        })
-    }
-
-    #[allow(dead_code)]
-    pub fn entry_count(&self) -> usize {
-        self.entries.len()
+        Some(Self { entries })
     }
 
     /// Cari langkah legal berbobot untuk `pos` menggunakan pencarian biner Polyglot.
@@ -168,7 +158,6 @@ mod tests {
                 raw_move: raw,
                 weight: 1,
             }],
-            path: String::new(),
         };
         let mut rng = SplitMix64::new(1);
         let mv = book.probe(&mut pos, &mut rng);
