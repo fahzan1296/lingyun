@@ -109,6 +109,21 @@ Lower layers never depend upward; no circular imports.
 | `src/search/` | Negamax, quiescence, TT, pruning, time management |
 | `src/uci/` | UCI protocol, engine state, options, bench |
 
+### Submodule layout
+
+```
+src/
+  core/position/fen/{parse,render,sanitize}.rs
+  nn/model/hm16/load.rs
+  search/negamax/node/{pvs.rs,ctx/{corr,stage}.rs,search_loop/{decide,order}.rs,tt_stage/legal.rs}
+  search/negamax/root/iterate/depth.rs
+  uci/engine/smp/{info,multipv}.rs
+  uci/engine/commands/options/{mod,setoption}.rs
+  uci/book/polyglot/hash.rs
+```
+
+Each source file stays within the 175-LOC limit (excluding tests); static data tables such as `uci/book/polyglot_keys.rs` are exempt.
+
 ## Self-Correction
 
 * **Pawn-Hash Correction History** — real-time eval correction per pawn structure (4096 buckets × 2 sides, i16 fixed-point)
