@@ -12,7 +12,7 @@ fn load_default_model(engine: &Engine) {
     // Model Lingyun disediakan terpisah (GitHub Releases / Hugging Face),
     // tidak di-commit ke source repo. Resolusi:
     // 1. `LINGYUN_MODEL` env var (path eksplisit)
-    // 2. `models/lingyun-1.ly1` (default LY-Net v1)
+    // 2. `models/lingyun-model.ly1`, `models/lingyun-1.ly1`, `lingyun-model.ly1`, `lingyun-1.ly1`
     if let Ok(path) = std::env::var("LINGYUN_MODEL")
         && let Ok(bytes) = std::fs::read(&path)
         && engine.load_model(&bytes)

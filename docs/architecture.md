@@ -111,5 +111,5 @@ Lower layers never depend upward; no circular imports.
 
 ## Self-Correction
 
-* **Lingyun Reflex Loop** — Structural post-game correction
-* **Real-Time Adaptation** — Bias correction during play
+* **Pawn-Hash Correction History** — real-time eval correction per pawn structure (4096 buckets × 2 sides, i16 fixed-point)
+* **Apply/Update** — `apply_correction` at node eval, `update_correction` after a clean (non-mate) node
