@@ -178,3 +178,40 @@ fn read_number(text: &[u8x], i: &mut usizex) -> u32x {
     }
     n
 }
+
+#[cfg(test)]
+mod tests {
+    use super::parse;
+    use crate::core::position::board::position::Position;
+    use crate::core::position::board::square as sq;
+
+    #[test]
+    fn ep_valid_kept() {
+        let mut pos = Position::new();
+        assert!(parse(
+            &mut pos,
+            b"rnbqkbnr/pppppppp/8/4p3/8/8/PPPPPPPP/RNBQKBNR w KQkq e6 0 1"
+        ));
+        assert_ne!(pos.ep, sq::SQ_NONE);
+    }
+
+    #[test]
+    fn ep_invalid_rank_sanitized() {
+        let mut pos = Position::new();
+        assert!(parse(
+            &mut pos,
+            b"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq e3 0 1"
+        ));
+        assert_eq!(pos.ep, sq::SQ_NONE);
+    }
+
+    #[test]
+    fn ep_missing_pawn_sanitized() {
+        let mut pos = Position::new();
+        assert!(parse(
+            &mut pos,
+            b"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq e6 0 1"
+        ));
+        assert_eq!(pos.ep, sq::SQ_NONE);
+    }
+}
