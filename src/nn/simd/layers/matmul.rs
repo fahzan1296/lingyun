@@ -116,3 +116,104 @@ pub fn l2_matmul_pair_64x32(
     }
     acc
 }
+
+#[cfg(all(test, target_arch = "x86_64"))]
+mod tests {
+    use super::*;
+
+    fn lcg(s: &mut u64) -> u64 {
+        *s = s
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        *s
+    }
+
+    fn small(s: &mut u64, span: i32) -> i32 {
+        let t = (lcg(s) >> 33) as i32;
+        (t % (2 * span + 1)) - span
+    }
+
+    fn scalar_l1<const SHIFT: u32>(
+        act: &[i16x; 512],
+        w_pair: &[[i16x; 128]; 256],
+        bias: &[i32x; 64],
+        l1_max: i32x,
+    ) -> [i16x; 64] {
+        let mut acc = *bias;
+        for k in 0..256 {
+            let a0 = act[2 * k] as i32;
+            let a1 = act[2 * k + 1] as i32;
+            if (a0 | a1) == 0 {
+                continue;
+            }
+            for j in 0..64 {
+                acc[j] += a0 * (w_pair[k][2 * j] as i32) + a1 * (w_pair[k][2 * j + 1] as i32);
+            }
+        }
+        std::array::from_fn(|j| (acc[j] >> SHIFT).clamp(0, l1_max) as i16x)
+    }
+
+    fn scalar_l2(l1: &[i16x; 64], w_pair: &[[i16x; 64]; 32], bias: &[i32x; 32]) -> [i32x; 32] {
+        let mut acc = *bias;
+        for k in 0..32 {
+            let a0 = l1[2 * k] as i32;
+            let a1 = l1[2 * k + 1] as i32;
+            if (a0 | a1) == 0 {
+                continue;
+            }
+            for j in 0..32 {
+                acc[j] += a0 * (w_pair[k][2 * j] as i32) + a1 * (w_pair[k][2 * j + 1] as i32);
+            }
+        }
+        acc
+    }
+
+    #[test]
+    fn matmul_dispatch_matches_scalar_reference() {
+        let mut s: u64 = 7;
+        let mut act = [0i16; 512];
+        for v in act.iter_mut() {
+            *v = small(&mut s, 20) as i16;
+        }
+        act[0] = 0;
+        act[1] = 0;
+        act[2] = -300;
+        let mut w1 = [[0i16; 128]; 256];
+        for row in w1.iter_mut() {
+            for v in row.iter_mut() {
+                *v = small(&mut s, 20) as i16;
+            }
+        }
+        let mut bias = [0i32; 64];
+        for v in bias.iter_mut() {
+            *v = small(&mut s, 100);
+        }
+        assert_eq!(
+            l1_matmul_pair_512x64(&act, &w1, &bias, 256),
+            scalar_l1::<0>(&act, &w1, &bias, 256)
+        );
+        assert_eq!(
+            l1_matmul_pair_512x64_shift6(&act, &w1, &bias, 256),
+            scalar_l1::<6>(&act, &w1, &bias, 256)
+        );
+
+        let mut l1 = [0i16; 64];
+        for v in l1.iter_mut() {
+            *v = small(&mut s, 30) as i16;
+        }
+        let mut w2 = [[0i16; 64]; 32];
+        for row in w2.iter_mut() {
+            for v in row.iter_mut() {
+                *v = small(&mut s, 20) as i16;
+            }
+        }
+        let mut b2 = [0i32; 32];
+        for v in b2.iter_mut() {
+            *v = small(&mut s, 100);
+        }
+        assert_eq!(
+            l2_matmul_pair_64x32(&l1, &w2, &b2),
+            scalar_l2(&l1, &w2, &b2)
+        );
+    }
+}
