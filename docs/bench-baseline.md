@@ -1,8 +1,9 @@
 # Bench baseline
 
 Reference numbers for `lingyun bench <depth>` (LY-Net v1, threads 1, model
-`models/lingyun-model.ly1`) measured on the BENCH sandbox (aarch64, release
-build). Node counts are deterministic; time varies by a few milliseconds.
+`models/lingyun-model.ly1`) measured on the BENCH sandbox (x86_64, release
+build). Node counts are deterministic only with `threads = 1`; Lazy SMP runs
+(`bench <depth> 4`) vary between runs. Time varies by a few milliseconds.
 
 | Commit | Depth | Nodes | Time |
 |---|---|---|---|
