@@ -47,7 +47,7 @@ pub fn compute_budget(
         let reserve = ms.saturating_sub(move_overhead_ms).max(1);
         let mtg = movestogo.unwrap_or(30).max(1) as u64;
         let base = if movestogo.is_some() {
-            (ms / mtg).saturating_add((inc.saturating_mul(8)) / 10)
+            (ms / mtg).saturating_add((inc.saturating_mul(7)) / 10)
         } else {
             // Pembagi adaptif: alokasi sedikit lebih cepat pada jam sangat panjang (> 5 menit).
             let div = if ms >= 300_000 {
@@ -133,5 +133,35 @@ mod tests {
         assert!(b.hard_ms <= 400);
         assert!(b.soft_ms <= b.hard_ms);
         assert!(b.soft_ms >= 1);
+    }
+
+    #[test]
+    fn increment_share_is_same_with_or_without_movestogo() {
+        let with_mtg = compute_budget(
+            sq::COLOR_WHITE,
+            None,
+            Some(60_000),
+            Some(60_000),
+            Some(1_000),
+            Some(1_000),
+            Some(30),
+            20,
+            20_000,
+        )
+        .expect("harus menghasilkan anggaran waktu");
+        let without = compute_budget(
+            sq::COLOR_WHITE,
+            None,
+            Some(60_000),
+            Some(60_000),
+            Some(1_000),
+            Some(1_000),
+            None,
+            20,
+            20_000,
+        )
+        .expect("harus menghasilkan anggaran waktu");
+        assert_eq!(with_mtg.hard_ms, 2_700);
+        assert_eq!(without.hard_ms, 3_100);
     }
 }
