@@ -6,7 +6,6 @@ use crate::core::position::board::square as sq;
 use crate::core::types::types::*;
 use crate::nn::model::{Hm16Weights, LY_HM16_H};
 use crate::nn::simd::{add_i16_1536, add4_i16_1536, sub_add_i16_1536, sub_i16_1536};
-use std::mem::MaybeUninit;
 
 /// Satu entri cache akumulator `1536 i16` + snapshot bitboard untuk `(persp, mirror, bucket)`.
 #[repr(C, align(64))]
@@ -72,8 +71,8 @@ impl Hm16FinnyTable {
 
         if entry.valid {
             // Hitung delta jumlah fitur yang berubah; jika terlalu banyak, rebuild penuh lebih cepat.
-            let mut rem_fks = [MaybeUninit::<usize>::uninit(); 32];
-            let mut add_fks = [MaybeUninit::<usize>::uninit(); 32];
+            let mut rem_fks = [0usize; 32];
+            let mut add_fks = [0usize; 32];
             let mut n_rem = 0usize;
             let mut n_add = 0usize;
 
@@ -88,7 +87,7 @@ impl Hm16FinnyTable {
                     let s = rem.trailing_zeros() as usizex;
                     rem &= rem - 1;
                     if n_rem < 32 {
-                        rem_fks[n_rem].write(Hm16Weights::feature_idx(persp, mirror, pidx, s));
+                        rem_fks[n_rem] = Hm16Weights::feature_idx(persp, mirror, pidx, s);
                         n_rem += 1;
                     }
                 }
@@ -97,7 +96,7 @@ impl Hm16FinnyTable {
                     let s = add.trailing_zeros() as usizex;
                     add &= add - 1;
                     if n_add < 32 {
-                        add_fks[n_add].write(Hm16Weights::feature_idx(persp, mirror, pidx, s));
+                        add_fks[n_add] = Hm16Weights::feature_idx(persp, mirror, pidx, s);
                         n_add += 1;
                     }
                 }
@@ -108,15 +107,15 @@ impl Hm16FinnyTable {
                 for i in 0..pairs {
                     sub_add_i16_1536(
                         &mut entry.acc,
-                        hm.ft_row(kb, unsafe { rem_fks[i].assume_init() }),
-                        hm.ft_row(kb, unsafe { add_fks[i].assume_init() }),
+                        hm.ft_row(kb, rem_fks[i]),
+                        hm.ft_row(kb, add_fks[i]),
                     );
                 }
-                for fk in rem_fks[pairs..n_rem].iter() {
-                    sub_i16_1536(&mut entry.acc, hm.ft_row(kb, unsafe { fk.assume_init() }));
+                for &fk in &rem_fks[pairs..n_rem] {
+                    sub_i16_1536(&mut entry.acc, hm.ft_row(kb, fk));
                 }
-                for fk in add_fks[pairs..n_add].iter() {
-                    add_i16_1536(&mut entry.acc, hm.ft_row(kb, unsafe { fk.assume_init() }));
+                for &fk in &add_fks[pairs..n_add] {
+                    add_i16_1536(&mut entry.acc, hm.ft_row(kb, fk));
                 }
                 entry.by_piece = pos.by_piece;
                 return &entry.acc;
