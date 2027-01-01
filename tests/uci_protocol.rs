@@ -392,3 +392,20 @@ fn uci_show_wdl_toggles_wdl_output() {
         "UCI_ShowWDL=false tidak boleh mencetak wdl:\n{out}"
     );
 }
+
+#[test]
+fn uci_ponder_stops_on_ponderhit_and_stop() {
+    let out = run_uci_until_bestmove("uci\nisready\nposition startpos\ngo ponder\nponderhit\n");
+    assert_eq!(
+        out.matches("bestmove ").count(),
+        1,
+        "ponderhit harus menghentikan pencarian tepat satu kali:\n{out}"
+    );
+
+    let out = run_uci_until_bestmove("uci\nisready\nposition startpos\ngo ponder\nstop\n");
+    assert_eq!(
+        out.matches("bestmove ").count(),
+        1,
+        "stop harus menghentikan pencarian tepat satu kali:\n{out}"
+    );
+}

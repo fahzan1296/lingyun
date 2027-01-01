@@ -108,7 +108,7 @@ cargo run --release -- bench
 |---|---|---|---|
 | `Hash` | spin | 16 | Transposition table size (MB) |
 | `Threads` | spin | 1 | Worker threads (MultiPV only supported with 1) |
-| `Ponder` | check | false | Enable pondering (not implemented yet) |
+| `Ponder` | check | false | Enable pondering (`go ponder`, `ponderhit`, `stop`) |
 | `MultiPV` | spin | 1 | Number of best variations (Threads=1) |
 | `UCI_ShowWDL` | check | false | Show WDL (prints `wdl x y z` in info) |
 | `Contempt` | spin | 24 | Draw penalty |
@@ -118,7 +118,7 @@ cargo run --release -- bench
 | `ModelFile` | string | "" | Model `.ly1` path |
 | `EvalFile` | string | `models/lingyun-model.ly1` | Model path (same as ModelFile) |
 
-> `MultiPV` is supported with `Threads=1` and may take N× time. `Ponder` is accepted but not yet applied.
+> `MultiPV` is supported with `Threads=1` and may take N× time.
 
 ### Example Session
 

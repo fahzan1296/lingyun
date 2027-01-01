@@ -42,6 +42,7 @@ pub(super) fn parse_go(tokens: &[&str]) -> UciCommand {
     let mut binc = None;
     let mut movestogo = None;
     let mut infinite = false;
+    let mut ponder = false;
     let mut nodes = None;
 
     let mut i = 0;
@@ -83,6 +84,7 @@ pub(super) fn parse_go(tokens: &[&str]) -> UciCommand {
                 movestogo = tokens.get(i).and_then(|s| s.parse().ok());
             }
             "infinite" => infinite = true,
+            "ponder" => ponder = true,
             "nodes" => {
                 i += 1;
                 nodes = tokens.get(i).and_then(|s| s.parse().ok());
@@ -101,6 +103,7 @@ pub(super) fn parse_go(tokens: &[&str]) -> UciCommand {
         binc,
         movestogo,
         infinite,
+        ponder,
         nodes,
     }
 }

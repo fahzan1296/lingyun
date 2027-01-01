@@ -68,6 +68,7 @@ pub enum UciCommand {
         binc: Option<u64>,
         movestogo: Option<u32>,
         infinite: bool,
+        ponder: bool,
         nodes: Option<u64>,
     },
     Perft(u32),

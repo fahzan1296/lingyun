@@ -72,6 +72,7 @@ pub(super) fn handle_go(
     binc: Option<u64>,
     movestogo: Option<u32>,
     infinite: bool,
+    ponder: bool,
     nodes: Option<u64>,
 ) {
     engine.stop_and_join();
@@ -94,14 +95,22 @@ pub(super) fn handle_go(
     let budget = compute_budget(
         turn, movetime, wtime, btime, winc, binc, movestogo, overhead, max_mt,
     );
-    let deadline = budget.map_or(u64::MAX, |b| now_ms().saturating_add(b.hard_ms));
-    DEADLINE_MS.store(deadline, Ordering::Relaxed);
+    if ponder {
+        DEADLINE_MS.store(u64::MAX, Ordering::Relaxed);
+    } else {
+        let deadline = budget.map_or(u64::MAX, |b| now_ms().saturating_add(b.hard_ms));
+        DEADLINE_MS.store(deadline, Ordering::Relaxed);
+    }
     let limits = SearchLimits {
-        depth_max: depth.unwrap_or(0),
-        nodes_max: nodes.unwrap_or(0),
+        depth_max: if ponder { 0 } else { depth.unwrap_or(0) },
+        nodes_max: if ponder { 0 } else { nodes.unwrap_or(0) },
         time_ms: 0,
-        move_time_ms: budget.map_or(0, |b| b.soft_ms),
-        infinite,
+        move_time_ms: if ponder {
+            0
+        } else {
+            budget.map_or(0, |b| b.soft_ms)
+        },
+        infinite: infinite || ponder,
         contempt: engine.contempt.load(Ordering::Relaxed),
     };
     let threads = engine.threads.load(Ordering::Relaxed);

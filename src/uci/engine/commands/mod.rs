@@ -74,11 +74,7 @@ pub fn handle_command(engine: &Engine, line: &str) {
             process::exit(0);
         }
         UciCommand::Stop => STOP_REQUESTED.store(true, Ordering::Relaxed),
-        UciCommand::PonderHit => {
-            // Ponder hit: the opponent played the expected move.
-            // Continue searching with the new position.
-            STOP_REQUESTED.store(false, Ordering::Relaxed);
-        }
+        UciCommand::PonderHit => STOP_REQUESTED.store(true, Ordering::Relaxed),
         UciCommand::Perft(depth) => {
             engine.stop_and_join();
             let mut pos = engine.pos.lock().unwrap_or_else(|e| e.into_inner());
@@ -103,8 +99,9 @@ pub fn handle_command(engine: &Engine, line: &str) {
             movestogo,
             infinite,
             nodes,
+            ponder,
         } => handle_go(
-            engine, depth, movetime, wtime, btime, winc, binc, movestogo, infinite, nodes,
+            engine, depth, movetime, wtime, btime, winc, binc, movestogo, infinite, ponder, nodes,
         ),
         UciCommand::Position { fen, moves } => {
             engine.stop_and_join();

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Initial Rust std rewrite of Lingyun chess engine (LY-Net v1 NNUE evaluation)
 - UCI `BookFile` option: Polyglot (`.bin`) opening book probing before search (weighted legal move selection)
 - UCI `UCI_ShowWDL` option: prints `wdl <win> <draw> <loss>` (0..1000) in info lines when enabled
+- UCI `Ponder`: `go ponder` runs search until `ponderhit`/`stop`, then emits `bestmove`
 - UCI host binary with `uci`, `isready`, `quit` commands
 - `src/core/` — board, bitboard, Zobrist, movegen, position, PSQT
 - `src/nn/` — LY-Net v1 model (`.ly1`), accumulator, threat extractor, SIMD (AVX2/AVX512/NEON/scalar)
