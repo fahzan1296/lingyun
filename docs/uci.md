@@ -56,6 +56,8 @@ cargo run --release --
 
 > `MultiPV` is supported with `Threads=1` and may take N× time.
 
+> `go infinite` ignores any clock fields (`wtime`/`btime`/`winc`/`binc`/`movestogo`/`movetime`); the search keeps running until `stop` (or `ponderhit`).
+
 ## Example Session
 
 ```
