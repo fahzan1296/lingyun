@@ -472,6 +472,10 @@ fn uci_go_infinite_ignores_clock_until_stop() {
     let _ = child.kill();
     let _ = child.wait();
     assert!(out.contains("bestmove "), "harus ada bestmove:\n{out}");
+    assert!(
+        elapsed_ms >= 300,
+        "go infinite tidak boleh berhenti sendiri karena clock ({elapsed_ms} ms):\n{out}"
+    );
 }
 
 #[test]
