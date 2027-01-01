@@ -57,7 +57,7 @@ The `.ly1` format supports two model variants, selected by header flags:
 | Threat Vector | 32 dimensions |
 | Hidden Layers | L1=64, L2=32 |
 | Output Zones | 4 (smooth phase) |
-| Outputs | 3 (eval, sharpness, uncertainty) |
+| Outputs | 1 (eval) |
 | Quantization | i8 weights, i16 accumulator, f32 layers |
 | Checksum | FNV-1a 32-bit |
 
@@ -93,7 +93,7 @@ Stable model format shipped with Lingyun 1. This is the format used by `lingyun-
 | 24 | 4 | L1 width (64) |
 | 28 | 4 | L2 width (32) |
 | 32 | 4 | Phase zones (4) |
-| 36 | 4 | Outputs (3) |
+| 36 | 4 | Outputs (1) |
 | 40 | 4 | Q-scale (256) |
 | 44 | 4 | Checksum (FNV-1a) |
 | 48 | 4 | Flags (bitmask) |
@@ -281,9 +281,9 @@ Every lost game is processed in four steps:
 
 ## 7. Search & Playing Style
 
-### 7.1 Depth Allocation [Planned]
+### 7.1 Depth Allocation [Planned][Deprecated]
 
-On calm, clearly-evaluated branches (`sharpness` and `uncertainty` low), pruning and depth reduction are applied more aggressively. Saved time is redirected to sharp, uncertain, or sacrifice-potential branches.
+On calm, clearly-evaluated branches (`sharpness` and `uncertainty` low), pruning and depth reduction are applied more aggressively. Saved time is redirected to sharp, uncertain, or sacrifice-potential branches. *(Deprecated: HM16 exposes an `eval` head only; sharpness/uncertainty were removed.)*
 
 ### 7.2 Threat-Aware Quiescence & Sacrifice Tolerance
 
