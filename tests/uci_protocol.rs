@@ -506,3 +506,21 @@ fn uci_kingless_fen_is_rejected() {
         "FEN tanpa raja harus ditolak:\n{out}"
     );
 }
+
+#[test]
+fn uci_default_position_is_startpos() {
+    let out = run_uci_session("uci\nisready\nd\nquit\n");
+    assert!(
+        out.contains("Fen: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"),
+        "posisi default harus startpos:\n{out}"
+    );
+    let out2 = run_uci_until_bestmove("uci\nisready\ngo depth 2\n");
+    assert!(
+        out2.contains("bestmove "),
+        "harus ada bestmove valid:\n{out2}"
+    );
+    assert!(
+        !out2.trim_end().ends_with("bestmove"),
+        "bestmove tidak boleh kosong:\n{out2}"
+    );
+}

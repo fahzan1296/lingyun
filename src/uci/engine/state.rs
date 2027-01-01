@@ -106,7 +106,14 @@ impl Engine {
     pub fn new() -> Self {
         let default_hash_mb = 16;
         Engine {
-            pos: Arc::new(Mutex::new(Position::new())),
+            pos: {
+                let mut p = Position::new();
+                lingyun::core::position::fen::parse(
+                    &mut p,
+                    b"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+                );
+                Arc::new(Mutex::new(p))
+            },
             table: RwLock::new(Arc::new(Table::with_mb(default_hash_mb))),
             models: Arc::new(RwLock::new(ModelStore::new())),
             search_handle: Mutex::new(None),
