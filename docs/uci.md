@@ -46,16 +46,15 @@ cargo run --release --
 | `Threads` | spin | 1 | Worker threads (MultiPV only supported with 1) |
 | `Ponder` | check | false | Enable pondering (not implemented yet) |
 | `MultiPV` | spin | 1 | Number of best variations (Threads=1) |
-| `UCI_ShowWDL` | check | false | Show WDL (not implemented yet) |
+| `UCI_ShowWDL` | check | false | Show WDL (prints `wdl x y z` in info) |
 | `Contempt` | spin | 24 | Draw penalty |
 | `MoveOverhead` | spin | 20 | Per-move overhead (ms) |
 | `MaxMoveTimeMs` | spin | 20000 | Hard cap per move (ms) |
-| `BookFile` | string | "" | Opening book path (not implemented yet) |
+| `BookFile` | string | "" | Opening book path (Polyglot `.bin`) |
 | `ModelFile` | string | "" | Model `.ly1` path |
 | `EvalFile` | string | `models/lingyun-model.ly1` | Model path (same as ModelFile) |
 
-> `MultiPV` is supported with `Threads=1` and may take N× time. `Ponder`,
-> `UCI_ShowWDL`, and `BookFile` are accepted but not yet applied.
+> `MultiPV` is supported with `Threads=1` and may take N× time. `Ponder` is accepted but not yet applied.
 
 ## Example Session
 

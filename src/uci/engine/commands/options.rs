@@ -106,13 +106,14 @@ pub(super) fn handle_go(
     };
     let threads = engine.threads.load(Ordering::Relaxed);
     let multipv = engine.multipv.load(Ordering::Relaxed);
+    let show_wdl = engine.show_wdl.load(Ordering::Relaxed);
     let pos = engine.pos.clone();
     let table = engine.shared_table();
     let models = engine.models.clone();
     let handle = std::thread::spawn(move || {
         let mut pos = pos.lock().unwrap_or_else(|e| e.into_inner());
         run_search(
-            &mut pos, table, models, &limits, threads, multipv, print_line,
+            &mut pos, table, models, &limits, threads, multipv, show_wdl, print_line,
         );
     });
     let mut guard = engine

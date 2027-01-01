@@ -68,19 +68,47 @@ fn pv_text(result: &SearchResult) -> String {
     }
 }
 
+fn wdl_text(score: i32) -> String {
+    if score.abs() > SCORE_INF - MATE_MARGIN {
+        return if score > 0 {
+            "1000 0 0".to_string()
+        } else {
+            "0 0 1000".to_string()
+        };
+    }
+    let cp = score.clamp(-3000, 3000) as f64;
+    let w_raw = 1.0 / (1.0 + (-cp / 400.0).exp());
+    let draw = 0.5 * (1.0 - (2.0 * w_raw - 1.0).abs());
+    let win = (1.0 - draw) * w_raw;
+    let loss = 1.0 - win - draw;
+    format!(
+        "{} {} {}",
+        (win * 1000.0).round() as i32,
+        (draw * 1000.0).round() as i32,
+        (loss * 1000.0).round() as i32
+    )
+}
+
 fn print_info(
     result: &SearchResult,
     elapsed_ms: u64,
     multipv: Option<usize>,
+    show_wdl: bool,
     print_line: fn(&str),
 ) {
     let ms = elapsed_ms.max(1);
     let nps = result.nodes.saturating_mul(1000) / ms;
     let mp = multipv.map(|m| format!("multipv {m} ")).unwrap_or_default();
+    let wdl = if show_wdl {
+        format!(" wdl {}", wdl_text(result.score))
+    } else {
+        String::new()
+    };
     print_line(&format!(
-        "info depth {} score {} nodes {} time {} nps {} {mp}pv {}",
+        "info depth {} score {}{} nodes {} time {} nps {} {mp}pv {}",
         result.depth.max(1),
         score_str(result.score),
+        wdl,
         result.nodes,
         ms,
         nps,
@@ -150,6 +178,7 @@ fn run_smp(
 
 /// Jalankan pencarian single-core, Lazy SMP, atau MultiPV (Threads=1) lalu cetak
 /// UCI `info` + `bestmove`.
+#[allow(clippy::too_many_arguments)]
 pub fn run_search(
     pos: &mut Position,
     table: Arc<Table>,
@@ -157,6 +186,7 @@ pub fn run_search(
     limits: &SearchLimits,
     threads: usize,
     multipv: usize,
+    show_wdl: bool,
     print_line: fn(&str),
 ) {
     let start = Instant::now();
@@ -204,13 +234,13 @@ pub fn run_search(
         let elapsed = start.elapsed().as_millis() as u64;
         if results.is_empty() {
             let res = run_single(pos, &table, &m_guard.ly, limits);
-            print_info(&res, elapsed, None, print_line);
+            print_info(&res, elapsed, None, show_wdl, print_line);
             let best = resolve_best(pos, &res);
             print_line(&format!("bestmove {}", format_move(best)));
             return;
         }
         for (k, res) in results.iter().enumerate() {
-            print_info(res, elapsed, Some(k + 1), print_line);
+            print_info(res, elapsed, Some(k + 1), show_wdl, print_line);
         }
         let best = resolve_best(pos, &results[0]);
         print_line(&format!("bestmove {}", format_move(best)));
@@ -226,7 +256,7 @@ pub fn run_search(
     };
 
     result.elapsed_ms = start.elapsed().as_millis() as u64;
-    print_info(&result, result.elapsed_ms, None, print_line);
+    print_info(&result, result.elapsed_ms, None, show_wdl, print_line);
     let best = resolve_best(pos, &result);
     print_line(&format!("bestmove {}", format_move(best)));
 }

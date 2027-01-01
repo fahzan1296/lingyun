@@ -353,3 +353,22 @@ fn uci_bookfile_cached_after_file_removed() {
     let _ = child.wait();
     let _ = std::fs::remove_dir_all(&tmp);
 }
+
+#[test]
+fn uci_show_wdl_toggles_wdl_output() {
+    let out = run_uci_until_bestmove(
+        "uci\nisready\nsetoption name UCI_ShowWDL value true\nposition startpos\ngo depth 2\n",
+    );
+    assert!(
+        out.contains(" wdl "),
+        "UCI_ShowWDL=true harus mencetak wdl:\n{out}"
+    );
+
+    let out = run_uci_until_bestmove(
+        "uci\nisready\nsetoption name UCI_ShowWDL value false\nposition startpos\ngo depth 2\n",
+    );
+    assert!(
+        !out.contains(" wdl "),
+        "UCI_ShowWDL=false tidak boleh mencetak wdl:\n{out}"
+    );
+}
