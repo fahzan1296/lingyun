@@ -11,7 +11,9 @@ use crate::core::position::board::move_ as mv;
 use crate::core::position::board::position::Position;
 use crate::core::position::movegen::generate;
 use crate::core::types::types::*;
-use crate::search::negamax::see::{cont_hist_idx, pick_next_move, score_all_moves, see_ge};
+use crate::search::negamax::see::{
+    cont_hist_idx, pick_next_move, score_all_moves, see_ge, targets_enemy_king_ring,
+};
 
 /// Loop pencarian langkah penuh setelah tahap TT-move.
 #[inline(always)]
@@ -113,7 +115,11 @@ pub(super) fn search_moves(
             can_prune && is_quiet && info.quiet_conf && (legal_moves >= lmp_lim || fut);
 
         if can_prune && is_cap && !is_promo {
-            let see_lim = -80 * (d as i32x);
+            let see_lim = if targets_enemy_king_ring(pos, m) {
+                -220
+            } else {
+                -80
+            } * (d as i32x);
             if !see_ge(pos, m, see_lim) {
                 continue;
             }

@@ -11,7 +11,7 @@ use crate::search::negamax::node::{
     MATE_MARGIN, SearchCtx, check_abort, draw_score, eval_position, eval_tactical,
 };
 use crate::search::negamax::path::PLY_MAX;
-use crate::search::negamax::see::{pick_next_move, see_ge, see_piece_val};
+use crate::search::negamax::see::{pick_next_move, see_ge, see_piece_val, targets_enemy_king_ring};
 use crate::search::ordering as ord;
 use crate::search::table::{FLAG_EXACT, FLAG_LOWER, FLAG_UPPER, from_tt_score, to_tt_score};
 
@@ -105,7 +105,12 @@ pub fn quiescence(
             {
                 continue;
             }
-            if mv::is_capture(m) && !mv::is_promo(m) && !see_ge(pos, m, 0) {
+            let see_thresh = if targets_enemy_king_ring(pos, m) {
+                -150
+            } else {
+                0
+            };
+            if mv::is_capture(m) && !mv::is_promo(m) && !see_ge(pos, m, see_thresh) {
                 continue;
             }
         }

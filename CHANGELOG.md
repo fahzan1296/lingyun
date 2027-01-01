@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Late Move Pruning threshold: non-improving nodes use `3 + d*d` (vs improving `4 + d*d`), cutting quiet moves earlier and reducing depth-10 nodes 779,037 → 689,528
 - LMR reduction bonus doubled for non-improving quiet moves, reducing depth-10 nodes 689,528 → 587,859 and depth-8 nodes 170,001 → 139,152
 - LMR history bonus threshold eased from -4000 to -3000, reducing depth-10 nodes 587,859 → 560,284 and depth-8 nodes 139,152 → 138,909
+- King-ring SEE tolerance restored for captures: enemy king-ring targets get wider SEE margins (-220m/-150q), cutting depth-10 nodes 495,373 → 382,236 (time ~312 → ~225 ms) while enabling aggressive sacrificial king attacks
 
 ### Security
 - None yet
