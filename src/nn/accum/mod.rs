@@ -11,10 +11,12 @@ mod tests;
 use crate::core::position::board::position::Position;
 use crate::core::position::board::square as sq;
 use crate::core::types::types::*;
-use crate::nn::model::{Hm16Weights, LY_H_K, LY_HM16_H, LyModel};
+use crate::nn::model::{Hm16Weights, LY_HM16_H, LyModel};
 use crate::nn::simd::{add_i16_512, sub_i16_512};
 use cache::{EVAL_CACHE_SIZE, EvalCacheEntry};
 use hm16::Hm16FinnyTable;
+
+pub use entry::FinnyEntry;
 
 /// Petak relatif terhadap raja pada koordinat melingkar 8x8, dicerminkan bila perlu.
 #[inline(always)]
@@ -38,32 +40,6 @@ pub(super) fn psqt_piece_contrib(model: &LyModel, persp: usizex, pidx: usizex, s
     // SAFETY: `kind < 6` dan `sq_oriented < 64`.
     let val = unsafe { *model.w_psqt.get_unchecked(kind).get_unchecked(sq_oriented) as i32x };
     if color == persp { val } else { -val }
-}
-
-/// Satu entri cache akumulator + snapshot bidak kunci oleh `(persp, king_sq)`.
-#[repr(C, align(64))]
-#[derive(Clone, Copy)]
-pub struct FinnyEntry {
-    /// Nilai akumulator relatif raja yang di-cache (rata 64-byte untuk AVX-512).
-    pub acc: [i16x; LY_H_K],
-    /// Bitboard bidak yang cocok dengan `acc`.
-    pub by_piece: [u64x; sq::PIECE_COUNT],
-    /// Skor PSQT mentah (sebelum dibagi 2) dari perspektif `persp`, diperbarui inkremental O(1).
-    pub psqt_side: i32x,
-    /// Apakah entri ini menyimpan snapshot yang valid.
-    pub valid: boolx,
-}
-
-impl FinnyEntry {
-    /// Buat entri cache kosong, tidak valid.
-    pub const fn empty() -> Self {
-        Self {
-            acc: [0; LY_H_K],
-            by_piece: [0; sq::PIECE_COUNT],
-            psqt_side: 0,
-            valid: FALSE,
-        }
-    }
 }
 
 /// Tabel Finny 128 entri (`2 x 64` petak raja, di heap) + EvalCache 16K entri per worker.
