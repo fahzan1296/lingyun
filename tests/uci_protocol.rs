@@ -688,3 +688,13 @@ fn uci_castling_rights_are_sanitized() {
         "hak castling tanpa benteng harus dibuang:\n{out}"
     );
 }
+
+#[test]
+fn uci_ponder_does_not_mutate_position() {
+    let out = run_uci_session("uci\nisready\nposition startpos\ngo ponder\nstop\nd\nquit\n");
+    let fen = out.lines().find(|l| l.contains("Fen:")).unwrap_or("");
+    assert!(
+        fen.contains("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"),
+        "go ponder tidak boleh mengubah posisi engine:\n{out}"
+    );
+}

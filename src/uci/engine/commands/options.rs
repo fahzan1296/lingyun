@@ -121,14 +121,21 @@ pub(super) fn handle_go(
     let models = engine.models.clone();
     let handle = std::thread::spawn(move || {
         let mut pos = pos.lock().unwrap_or_else(|e| e.into_inner());
-        if ponder {
-            let reply = crate::uci::engine::smp::predicted_reply(&mut pos, &table, &models, 6);
+        let mut ponder_pos;
+        let search_pos = if ponder {
+            // Ponder tidak boleh mengubah posisi milik engine: cari pada salinan.
+            ponder_pos = crate::uci::engine::state::clone_pos(&pos);
+            let reply =
+                crate::uci::engine::smp::predicted_reply(&mut ponder_pos, &table, &models, 6);
             if reply != 0 && reply != lingyun::core::position::board::move_::FLAG_NONE {
-                lingyun::core::position::execution::do_move(&mut pos, reply);
+                lingyun::core::position::execution::do_move(&mut ponder_pos, reply);
             }
-        }
+            &mut ponder_pos
+        } else {
+            &mut *pos
+        };
         run_search(
-            &mut pos, table, models, &limits, threads, multipv, show_wdl, print_line,
+            search_pos, table, models, &limits, threads, multipv, show_wdl, print_line,
         );
     });
     let mut guard = engine

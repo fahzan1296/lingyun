@@ -49,6 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Engine starts at the standard initial position instead of an empty board
 - FEN parser discards en-passant squares that have no supporting double-pushed pawn
 - Invalid FEN and illegal move diagnostics are emitted as UCI `info string` lines on stdout
+- `go ponder` searches on a copy of the position so the engine's stored board is not left modified after the ponder search
 
 ### Performance
 - Late Move Pruning threshold: non-improving nodes use `3 + d*d` (vs improving `4 + d*d`), cutting quiet moves earlier and reducing depth-10 nodes 779,037 → 689,528
