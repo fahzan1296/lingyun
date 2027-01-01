@@ -2,6 +2,7 @@
 
 mod parse;
 mod render;
+mod sanitize;
 
 use crate::core::position::board::position::Position;
 use crate::core::position::board::square as sq;

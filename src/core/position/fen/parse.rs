@@ -5,6 +5,7 @@ use crate::core::position::board::square as sq;
 use crate::core::types::square_of;
 use crate::core::types::types::*;
 
+use super::sanitize::{sanitize_castling, sanitize_ep};
 use super::{key_of, place};
 
 /// Parse catatan FEN ke `pos`. Mengembalikan `false` pada bidang yang rusak.
@@ -119,49 +120,6 @@ pub fn parse(pos: &mut Position, fen: &[u8x]) -> boolx {
     TRUE
 }
 
-fn sanitize_castling(pos: &mut Position) {
-    let wk = sq::make_piece(sq::COLOR_WHITE, sq::PIECE_KING);
-    let wr = sq::make_piece(sq::COLOR_WHITE, sq::PIECE_ROOK);
-    let bk = sq::make_piece(sq::COLOR_BLACK, sq::PIECE_KING);
-    let br = sq::make_piece(sq::COLOR_BLACK, sq::PIECE_ROOK);
-    if pos.piece_at(sq::SQ_E1) != wk || pos.piece_at(sq::SQ_H1) != wr {
-        pos.castling &= !sq::CASTLE_WK;
-    }
-    if pos.piece_at(sq::SQ_E1) != wk || pos.piece_at(sq::SQ_A1) != wr {
-        pos.castling &= !sq::CASTLE_WQ;
-    }
-    if pos.piece_at(sq::SQ_E8) != bk || pos.piece_at(sq::SQ_H8) != br {
-        pos.castling &= !sq::CASTLE_BK;
-    }
-    if pos.piece_at(sq::SQ_E8) != bk || pos.piece_at(sq::SQ_A8) != br {
-        pos.castling &= !sq::CASTLE_BQ;
-    }
-}
-
-fn sanitize_ep(pos: &mut Position) {
-    if pos.ep == sq::SQ_NONE {
-        return;
-    }
-    let ep = pos.ep as u32x;
-    let valid_rank = (pos.turn == sq::COLOR_WHITE && ep / 8 == 5)
-        || (pos.turn == sq::COLOR_BLACK && ep / 8 == 2);
-    if !valid_rank {
-        pos.ep = sq::SQ_NONE;
-        return;
-    }
-    let (pawn_sq, expected) = if pos.turn == sq::COLOR_WHITE {
-        (ep - 8, sq::make_piece(sq::COLOR_BLACK, sq::PIECE_PAWN))
-    } else {
-        (ep + 8, sq::make_piece(sq::COLOR_WHITE, sq::PIECE_PAWN))
-    };
-    let ep_empty = pos.piece_at(ep) == sq::PIECE_NONE;
-    let pawn_there = pos.piece_at(pawn_sq) == expected;
-    if !ep_empty || !pawn_there {
-        pos.ep = sq::SQ_NONE;
-    }
-}
-
-#[inline(always)]
 fn skip_spaces(text: &[u8x], i: &mut usizex) {
     while *i < text.len() && text[*i] == b' ' {
         *i += 1;
