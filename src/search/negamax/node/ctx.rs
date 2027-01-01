@@ -109,7 +109,7 @@ fn pawn_corr_idx(pos: &Position) -> usizex {
 /// Evaluasi statis `pos` menggunakan LY-Net v1 (atau PSQT fallback bila belum dimuat).
 #[inline(always)]
 pub fn eval_position(pos: &Position, ctx: &mut SearchCtx) -> i32x {
-    let out = evaluate_cascade(ctx.model, ctx.finny, pos, -SCORE_INF, SCORE_INF, 0, 0);
+    let out = evaluate_cascade(ctx.model, ctx.finny, pos, -SCORE_INF, SCORE_INF, 0);
     apply_correction(pos, ctx, out.eval)
 }
 
@@ -127,9 +127,8 @@ pub fn eval_tactical(
     alpha: i32x,
     beta: i32x,
     margin: i32x,
-    sharp_thresh: i32x,
 ) -> EvalOut {
-    let mut out = evaluate_cascade(ctx.model, ctx.finny, pos, alpha, beta, margin, sharp_thresh);
+    let mut out = evaluate_cascade(ctx.model, ctx.finny, pos, alpha, beta, margin);
     out.eval = apply_correction(pos, ctx, out.eval);
     out
 }
@@ -142,9 +141,8 @@ pub(super) fn eval_tactical_with_raw(
     alpha: i32x,
     beta: i32x,
     margin: i32x,
-    sharp_thresh: i32x,
 ) -> (EvalOut, i32x) {
-    let mut out = evaluate_cascade(ctx.model, ctx.finny, pos, alpha, beta, margin, sharp_thresh);
+    let mut out = evaluate_cascade(ctx.model, ctx.finny, pos, alpha, beta, margin);
     let raw = out.eval;
     out.eval = apply_correction(pos, ctx, raw);
     (out, raw)

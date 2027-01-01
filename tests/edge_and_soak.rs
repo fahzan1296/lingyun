@@ -192,7 +192,7 @@ fn uploaded_real_ly1_model_loads_and_evaluates() {
         b"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
     ));
     let mut finny = Box::new(FinnyTable::new());
-    let out = evaluate_cascade(&model, &mut finny, &pos, -30_000, 30_000, 0, 0);
+    let out = evaluate_cascade(&model, &mut finny, &pos, -30_000, 30_000, 0);
     assert!(out.eval.abs() < 30_000, "eval harus wajar: {}", out.eval);
 
     let table = Table::with_mb(16);

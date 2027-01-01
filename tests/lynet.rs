@@ -59,11 +59,9 @@ fn evaluate_cascade_falls_back_to_psqt_tanpa_hm16() {
     let mut finny = Box::new(FinnyTable::new());
 
     // Tanpa bobot HM16, evaluate_cascade jatuh balik ke PSQT dan early-exit.
-    let out = evaluate_cascade(&model, &mut finny, &pos, -SCORE_INF, SCORE_INF, 0, 0);
+    let out = evaluate_cascade(&model, &mut finny, &pos, -SCORE_INF, SCORE_INF, 0);
     assert!(out.early_exit);
     assert_eq!(out.eval, pos.score());
-    assert_eq!(out.sharpness, 0);
-    assert_eq!(out.uncertainty, 0);
 
     // king_bucket_for_sq selalu dalam rentang 0..12.
     for sq_idx in 0..64u32 {

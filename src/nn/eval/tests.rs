@@ -24,7 +24,7 @@ fn unloaded_model_falls_back_to_psqt() {
         &mut pos,
         b"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
     ));
-    let out = evaluate_cascade(&model, &mut finny, &pos, -SCORE_INF, SCORE_INF, 0, 64);
+    let out = evaluate_cascade(&model, &mut finny, &pos, -SCORE_INF, SCORE_INF, 0);
     assert!(out.early_exit);
     assert_eq!(out.eval, pos.score());
 }
@@ -39,9 +39,7 @@ fn loaded_zero_model_triggers_stage1_early_exit() {
         &mut pos,
         b"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
     ));
-    let out = evaluate_cascade(&model, &mut finny, &pos, 100, 200, 0, 20);
+    let out = evaluate_cascade(&model, &mut finny, &pos, 100, 200, 0);
     assert!(out.early_exit);
     assert_eq!(out.eval, 0);
-    assert_eq!(out.sharpness, 0);
-    assert_eq!(out.uncertainty, 0);
 }

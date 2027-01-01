@@ -17,7 +17,7 @@ use crate::core::position::board::move_ as mv;
 use crate::core::position::board::position::Position;
 use crate::core::types::types::*;
 use crate::search::negamax::path::PLY_MAX;
-use crate::search::negamax::quiescence::{Q_EARLY_MARGIN, Q_SHARP_THRESH, quiescence};
+use crate::search::negamax::quiescence::{Q_EARLY_MARGIN, quiescence};
 use crate::search::table::{FLAG_EXACT, FLAG_LOWER, FLAG_UPPER, from_tt_score};
 use ctx::eval_tactical_with_raw;
 use pruning::try_pre_move_pruning;
@@ -50,8 +50,6 @@ pub(super) struct NodeInfo {
     pub(super) static_eval: i32x,
     /// Evaluasi statis mentah (sebelum koreksi & TT) untuk update correction history.
     pub(super) raw_eval: i32x,
-    pub(super) eval_sharp: i32x,
-    pub(super) eval_uncert: i32x,
 }
 
 /// Tabel reduksi LMR logaritmik `[depth 0..64][move_num 0..64]` untuk jangkauan kedalaman tinggi.
@@ -154,15 +152,11 @@ fn node(
         depth -= 1;
     }
 
-    let (mut raw_eval, mut static_eval, mut eval_sharp, mut eval_uncert) =
-        (-SCORE_INF, -SCORE_INF, 0i32, 0i32);
+    let (mut raw_eval, mut static_eval) = (-SCORE_INF, -SCORE_INF);
     if !in_check {
-        let (ev, true_raw) =
-            eval_tactical_with_raw(pos, ctx, alpha, beta, Q_EARLY_MARGIN, Q_SHARP_THRESH);
+        let (ev, true_raw) = eval_tactical_with_raw(pos, ctx, alpha, beta, Q_EARLY_MARGIN);
         raw_eval = true_raw;
         static_eval = ev.eval;
-        eval_sharp = ev.sharpness;
-        eval_uncert = ev.uncertainty;
         if let Some((flag, ts)) = tt_bound
             && ts.abs() < SCORE_INF - MATE_MARGIN
         {
@@ -208,11 +202,11 @@ fn node(
         is_pv,
         in_check,
         improving,
-        quiet_conf: eval_sharp < Q_SHARP_THRESH && eval_uncert < 40,
+        // Aux (sharpness/uncertainty) dihapus: model HM16 tidak menyediakannya.
+        // quiet_conf selalu true (identik dengan 0/0 lama); king_atk selalu false.
+        quiet_conf: TRUE,
         static_eval,
         raw_eval,
-        eval_sharp,
-        eval_uncert,
     };
 
     if excluded == 0

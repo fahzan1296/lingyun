@@ -18,7 +18,7 @@ use lingyun::nn::eval::evaluate_cascade;
 use lingyun::nn::model::{LyModel, load_into};
 use lingyun::search::negamax::node::SearchCtx;
 use lingyun::search::negamax::path::Path;
-use lingyun::search::negamax::quiescence::{Q_SHARP_THRESH, quiescence};
+use lingyun::search::negamax::quiescence::quiescence;
 use lingyun::search::negamax::search_with_eval;
 use lingyun::search::table::Table;
 use lingyun::search::types::{SearchLimits, SearchStats};
@@ -153,10 +153,7 @@ fn main() {
         }
 
         // Tahap 1: Hard-Example Mining berdasarkan selisih evaluasi statis vs label acuan.
-        let ev = evaluate_cascade(&model, &mut finny, &pos, -SCORE_INF, SCORE_INF, 0, 0);
-        if ev.sharpness >= Q_SHARP_THRESH {
-            continue;
-        }
+        let ev = evaluate_cascade(&model, &mut finny, &pos, -SCORE_INF, SCORE_INF, 0);
         let err_raw = (ev.eval - orig_cp).abs();
         if err_raw < cfg.min_err {
             continue;

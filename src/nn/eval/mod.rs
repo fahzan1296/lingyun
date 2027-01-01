@@ -9,16 +9,14 @@ use crate::nn::simd::pairwise_crelu_dot_1536;
 
 /// Hasil evaluasi LY-Net v1 (HM16 stabil).
 ///
-/// Catatan: format HM16 hanya memiliki head `eval`; `sharpness`/`uncertainty` selalu 0
-/// (tidak ada head nyata). Konsisten dengan fallback PSQT.
+/// Catatan: format HM16 hanya memiliki head `eval` (tidak ada sharpness/uncertainty).
+/// Gerbang taktis yang bergantung pada aux dimatikan (quiet_conf=true, king_atk=false)
+/// karena model tidak menyediakan sinyal tersebut — kondisi yang sama dengan sebelum
+/// refactor (0/0). Follow-up: implementasikan head nyata (butuh re-training).
 #[derive(Clone, Copy, Debug)]
 pub struct EvalOut {
     /// Skor evaluasi (centipawn, relatif sisi yang bergerak).
     pub eval: i32x,
-    /// Ketajaman posisi (0..128).
-    pub sharpness: i32x,
-    /// Ketidakpastian evaluasi statis sigma (0..128).
-    pub uncertainty: i32x,
     /// Benar bila evaluasi berhenti di Stage-1 (atau fallback PSQT).
     pub early_exit: boolx,
 }
@@ -27,8 +25,6 @@ impl EvalOut {
     pub const fn empty() -> Self {
         Self {
             eval: 0,
-            sharpness: 0,
-            uncertainty: 0,
             early_exit: TRUE,
         }
     }
@@ -68,18 +64,15 @@ pub fn evaluate_cascade(
     alpha: i32x,
     beta: i32x,
     margin: i32x,
-    sharp_thresh: i32x,
 ) -> EvalOut {
     if !model.loaded {
         return EvalOut {
             eval: pos.score(),
-            sharpness: 0,
-            uncertainty: 0,
             early_exit: TRUE,
         };
     }
 
-    if let Some(cached) = finny.probe_eval_cache(pos.key, alpha, beta, margin, sharp_thresh) {
+    if let Some(cached) = finny.probe_eval_cache(pos.key, alpha, beta, margin) {
         return cached;
     }
 
@@ -91,8 +84,6 @@ pub fn evaluate_cascade(
         if ks_us == sq::SQ_NONE || ks_them == sq::SQ_NONE {
             return EvalOut {
                 eval: pos.score(),
-                sharpness: 0,
-                uncertainty: 0,
                 early_exit: TRUE,
             };
         }
@@ -111,15 +102,9 @@ pub fn evaluate_cascade(
         let total = e_us as i64 + e_them as i64 + hm.b_out[ob] as i64;
         let eval_cp = ((total * LY_HM16_SCALE as i64) / LY_HM16_DIV) as i32;
 
-        // Model HM16 hanya memiliki head eval (tidak ada sharpness/uncertainty). Set 0/0 agar
-        // konsisten dengan fallback PSQT dan tidak menyesatkan gerbang pruning/LMR
-        // (Q_SHARP_THRESH=14: 0 dan 7 keduanya < 14, sehingga keputusan search identik;
-        // hanya nilai cetak yang berubah). Follow-up P2: hapus field ini sepenuhnya atau
-        // implementasikan head nyata.
+        // Model HM16 hanya memiliki head eval (sharpness/uncertainty dihapus; aux tidak ada).
         let out = EvalOut {
             eval: eval_cp.clamp(-SCORE_INF, SCORE_INF),
-            sharpness: 0,
-            uncertainty: 0,
             early_exit: FALSE,
         };
         finny.store_eval_cache(pos.key, out);
@@ -129,8 +114,6 @@ pub fn evaluate_cascade(
     // Model non-HM16 (compact v1, v0 legacy) — tidak didukung lagi, jatuh balik ke PSQT.
     EvalOut {
         eval: pos.score(),
-        sharpness: 0,
-        uncertainty: 0,
         early_exit: TRUE,
     }
 }

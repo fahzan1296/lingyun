@@ -249,6 +249,4 @@ fn uci_eval_fallback_psqt_when_no_model() {
         out.contains("info string eval (PSQT fallback)"),
         "harus PSQT fallback (auto-load default model gagal):\n{out}"
     );
-    assert!(out.contains("sharpness 0"), "sharpness harus 0:\n{out}");
-    assert!(out.contains("uncertainty 0"), "uncertainty harus 0:\n{out}");
 }

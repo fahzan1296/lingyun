@@ -266,14 +266,14 @@ mod tests {
         let pos1 = Position::new();
         let mut finny_inc = Box::new(FinnyTable::new());
         let mut finny_fresh = Box::new(FinnyTable::new());
-        let e1 = evaluate_cascade(&loaded, &mut finny_inc, &pos1, -30000, 30000, 100, 100);
+        let e1 = evaluate_cascade(&loaded, &mut finny_inc, &pos1, -30000, 30000, 100);
         let mut pos2 = Position::new();
         assert!(crate::core::position::fen::parse(
             &mut pos2,
             b"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
         ));
-        let e_inc = evaluate_cascade(&loaded, &mut finny_inc, &pos2, -30000, 30000, 100, 100);
-        let e_fresh = evaluate_cascade(&loaded, &mut finny_fresh, &pos2, -30000, 30000, 100, 100);
+        let e_inc = evaluate_cascade(&loaded, &mut finny_inc, &pos2, -30000, 30000, 100);
+        let e_fresh = evaluate_cascade(&loaded, &mut finny_fresh, &pos2, -30000, 30000, 100);
         assert_eq!(e_inc.eval, e_fresh.eval);
         let _ = e1;
     }

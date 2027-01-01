@@ -491,7 +491,7 @@ fn verify_parity(w: &Weights, ly_bytes: &[u8]) {
         assert!(fen::parse(&mut pos, f.as_bytes()));
         let s = parse_line(&format!("{f}\t0")).unwrap();
         let f32_cp = w.eval_f32(&s);
-        let q_cp = evaluate_cascade(&loaded, &mut finny, &pos, -30000, 30000, 100, 100).eval as f32;
+        let q_cp = evaluate_cascade(&loaded, &mut finny, &pos, -30000, 30000, 100).eval as f32;
         max_err = max_err.max((f32_cp - q_cp).abs());
     }
     eprintln!("[hm16-pw] quantization parity check max_err={max_err:.2} cp");

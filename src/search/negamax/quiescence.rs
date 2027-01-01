@@ -11,7 +11,7 @@ use crate::search::negamax::node::{
     MATE_MARGIN, SearchCtx, check_abort, draw_score, eval_position, eval_tactical,
 };
 use crate::search::negamax::path::PLY_MAX;
-use crate::search::negamax::see::{pick_next_move, see_ge, see_piece_val, targets_enemy_king_ring};
+use crate::search::negamax::see::{pick_next_move, see_ge, see_piece_val};
 use crate::search::ordering as ord;
 use crate::search::table::{FLAG_EXACT, FLAG_LOWER, FLAG_UPPER, from_tt_score, to_tt_score};
 
@@ -56,12 +56,11 @@ pub fn quiescence(
     }
 
     let in_check = pos.in_check();
-    let (mut best_score, mut best_move, mut stand_sharp) = (-SCORE_INF, 0u16, 0i32);
+    let (mut best_score, mut best_move) = (-SCORE_INF, 0u16);
     let alpha_start = alpha;
     if !in_check {
         let qm = if qply == 0 { Q_EARLY_MARGIN } else { 220 };
-        let ev = eval_tactical(pos, ctx, alpha, beta, qm, Q_SHARP_THRESH);
-        stand_sharp = ev.sharpness;
+        let ev = eval_tactical(pos, ctx, alpha, beta, qm);
         if ev.eval >= beta {
             return ev.eval;
         }
@@ -108,11 +107,9 @@ pub fn quiescence(
             {
                 continue;
             }
-            let see_thresh = if stand_sharp >= Q_SHARP_THRESH && targets_enemy_king_ring(pos, m) {
-                -150
-            } else {
-                0
-            };
+            // Aux (sharpness) dihapus: stand_sharp selalu 0 < Q_SHARP_THRESH, sehingga
+            // see_thresh selalu 0 (kondisi identik dengan sebelum refactor).
+            let see_thresh = 0;
             if mv::is_capture(m) && !mv::is_promo(m) && !see_ge(pos, m, see_thresh) {
                 continue;
             }

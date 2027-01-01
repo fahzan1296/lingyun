@@ -11,10 +11,7 @@ use crate::core::position::board::move_ as mv;
 use crate::core::position::board::position::Position;
 use crate::core::position::movegen::generate;
 use crate::core::types::types::*;
-use crate::search::negamax::quiescence::Q_SHARP_THRESH;
-use crate::search::negamax::see::{
-    cont_hist_idx, pick_next_move, score_all_moves, see_ge, targets_enemy_king_ring,
-};
+use crate::search::negamax::see::{cont_hist_idx, pick_next_move, score_all_moves, see_ge};
 
 /// Loop pencarian langkah penuh setelah tahap TT-move.
 #[inline(always)]
@@ -111,14 +108,12 @@ pub(super) fn search_moves(
             }
         }
 
-        let fut = info.static_eval != -SCORE_INF
-            && info.static_eval + 134 * (d as i32x) + info.eval_uncert <= alpha;
+        let fut = info.static_eval != -SCORE_INF && info.static_eval + 134 * (d as i32x) <= alpha;
         let prune_quiet_cand =
             can_prune && is_quiet && info.quiet_conf && (legal_moves >= lmp_lim || fut);
 
         if can_prune && is_cap && !is_promo {
-            let king_atk = info.eval_sharp >= Q_SHARP_THRESH && targets_enemy_king_ring(pos, m);
-            let see_lim = (if king_atk { -220 } else { -80 }) * (d as i32x);
+            let see_lim = -80 * (d as i32x);
             if !see_ge(pos, m, see_lim) {
                 continue;
             }
@@ -158,13 +153,7 @@ pub(super) fn search_moves(
                 red = base + u32::from(!info.improving) * 3 + u32::from(hist_score < -3000);
                 let close =
                     info.static_eval != -SCORE_INF && (info.static_eval - alpha).abs() <= 45;
-                if info.eval_sharp >= Q_SHARP_THRESH
-                    || info.eval_uncert >= 40
-                    || info.is_pv
-                    || is_km
-                    || close
-                    || hist_score > 6000
-                {
+                if info.is_pv || is_km || close || hist_score > 6000 {
                     red = red.saturating_sub(1);
                 }
                 red = red.min(d.saturating_sub(2));

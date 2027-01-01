@@ -7,7 +7,7 @@ use crate::core::position::fen;
 use crate::nn::accum::FinnyTable;
 use crate::nn::model::LyModel;
 use crate::search::negamax::path::{PLY_MAX, Path};
-use crate::search::negamax::quiescence::{Q_EARLY_MARGIN, Q_SHARP_THRESH};
+use crate::search::negamax::quiescence::Q_EARLY_MARGIN;
 use crate::search::negamax::see::CONT_HIST_DIM;
 use crate::search::table::Table;
 use crate::search::types::{SearchLimits, SearchStats};
@@ -57,20 +57,8 @@ fn test_quiet_conf_quiet_position() {
     let mut path = Path::new();
     path.seed_from_position(&pos);
     let mut ctx = make_ctx(&table, &mut stats, &model, &mut finny, &mut path, &pos);
-    let ev = super::ctx::eval_tactical(
-        &pos,
-        &mut ctx,
-        -SCORE_INF,
-        SCORE_INF,
-        Q_EARLY_MARGIN,
-        Q_SHARP_THRESH,
-    );
-    let quiet_conf = ev.sharpness < Q_SHARP_THRESH && ev.uncertainty < 40;
-    assert!(
-        quiet_conf,
-        "posisi tenang: sharp={} uncert={} harus quiet_conf=true",
-        ev.sharpness, ev.uncertainty
-    );
+    let ev = super::ctx::eval_tactical(&pos, &mut ctx, -SCORE_INF, SCORE_INF, Q_EARLY_MARGIN);
+    assert!(ev.eval > -SCORE_INF, "posisi tenang harus dievaluasi");
 }
 
 #[test]

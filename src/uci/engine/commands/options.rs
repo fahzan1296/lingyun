@@ -39,15 +39,15 @@ pub(super) fn handle_eval(engine: &Engine) {
     let m_guard = engine.models.read().unwrap_or_else(|e| e.into_inner());
     let mut finny = Box::new(FinnyTable::new());
     let psqt = pos.score();
-    let out = evaluate_cascade(&m_guard.ly, &mut finny, &pos, -SCORE_INF, SCORE_INF, 0, 0);
+    let out = evaluate_cascade(&m_guard.ly, &mut finny, &pos, -SCORE_INF, SCORE_INF, 0);
     let backend = if m_guard.ly.loaded {
         "LY-Net v1"
     } else {
         "PSQT fallback"
     };
     print_line(&format!(
-        "info string eval ({backend}) cp {} sharpness {} uncertainty {} psqt {}",
-        out.eval, out.sharpness, out.uncertainty, psqt
+        "info string eval ({backend}) cp {} psqt {}",
+        out.eval, psqt
     ));
 }
 
