@@ -2,9 +2,7 @@
 
 use std::time::Instant;
 
-use super::MATE_MARGIN;
 use crate::core::position::board::position::Position;
-use crate::core::position::board::square as sq;
 use crate::core::types::types::*;
 use crate::nn::accum::FinnyTable;
 use crate::nn::eval::{EvalOut, evaluate_cascade};
@@ -13,47 +11,14 @@ use crate::search::negamax::path::{PLY_MAX, Path};
 use crate::search::negamax::see::CONT_HIST_DIM;
 use crate::search::table::Table;
 use crate::search::types::{NODE_STOP_INTERVAL, SearchStats};
+mod corr;
+pub(super) use corr::{apply_correction, update_correction};
 
 /// Jumlah bucket untuk Pawn-Hash Correction History per sisi (4096 x 2 sisi x 2B = 16 KiB, muat L1).
 pub const CORR_SIZE: usizex = 4096;
-/// Batas maksimum koreksi statis real-time (centipawn).
-const CORR_LIMIT: i32x = 64;
-/// Skala fixed-point untuk entry `i16`.
-const CORR_SCALE: i32x = 16;
-const CORR_ENTRY_LIMIT: i32x = CORR_LIMIT * CORR_SCALE;
 
-/// Status yang diteruskan ke Tahap 2 bila TT-move tidak menghasilkan beta cutoff.
-pub(super) struct StagedState {
-    pub(super) tried_tt_move: u16x,
-    pub(super) legal_moves: usizex,
-    pub(super) best_score: i32x,
-    pub(super) best_move: u16x,
-    pub(super) alpha: i32x,
-    pub(super) quiet_tried: u16x,
-    pub(super) quiet_tried_piece: u8x,
-}
-
-impl StagedState {
-    #[inline(always)]
-    pub(super) const fn empty(alpha: i32x) -> Self {
-        Self {
-            tried_tt_move: 0,
-            legal_moves: 0,
-            best_score: -SCORE_INF,
-            best_move: 0,
-            alpha,
-            quiet_tried: 0,
-            quiet_tried_piece: sq::PIECE_NONE as u8x,
-        }
-    }
-}
-
-/// Hasil Tahap 1 Staged TT-Move.
-pub(super) enum StagedTtOutcome {
-    Cutoff(i32x),
-    Stopped,
-    Continue(StagedState),
-}
+mod stage;
+pub(super) use stage::{StagedState, StagedTtOutcome};
 
 /// Konteks pencarian yang dibawa sepanjang pohon rekursif tanpa alokasi per node.
 pub struct SearchCtx<'a> {
@@ -98,14 +63,6 @@ pub struct SearchCtx<'a> {
     pub pawn_corr: Box<[[i16; CORR_SIZE]; 2]>,
 }
 
-/// Hash cepat struktur pion (Putih + Hitam) ke indeks `0..CORR_SIZE`.
-#[inline(always)]
-fn pawn_corr_idx(pos: &Position) -> usizex {
-    let h = pos.by_piece[0].wrapping_mul(0x9E37_79B9_7F4A_7C15)
-        ^ pos.by_piece[6].wrapping_mul(0xBF58_476D_1CE4_E5B9);
-    ((h ^ (h >> 32)) as usizex) & (CORR_SIZE - 1)
-}
-
 /// Evaluasi statis `pos` menggunakan LY-Net v1 (atau PSQT fallback bila belum dimuat).
 #[inline(always)]
 pub fn eval_position(pos: &Position, ctx: &mut SearchCtx) -> i32x {
@@ -146,34 +103,6 @@ pub(super) fn eval_tactical_with_raw(
     let raw = out.eval;
     out.eval = apply_correction(pos, ctx, raw);
     (out, raw)
-}
-
-/// Terapkan koreksi real-time dari Pawn-Structure Hash Correction History.
-#[inline(always)]
-pub(super) fn apply_correction(pos: &Position, ctx: &SearchCtx, raw_eval: i32x) -> i32x {
-    if !ctx.model.loaded {
-        return raw_eval;
-    }
-    let side = pos.turn as usizex;
-    let pi = pawn_corr_idx(pos);
-    let corr = (ctx.pawn_corr[side][pi] as i32x / CORR_SCALE).clamp(-CORR_LIMIT, CORR_LIMIT);
-    (raw_eval + corr).clamp(-SCORE_INF + MATE_MARGIN, SCORE_INF - MATE_MARGIN)
-}
-
-/// Perbarui Pawn-Structure Hash Correction History ketika hasil pencarian bersih dari skor mate.
-#[inline(always)]
-pub(super) fn update_correction(pos: &Position, ctx: &mut SearchCtx, depth: u32x, diff: i32x) {
-    if !ctx.model.loaded {
-        return;
-    }
-    let side = pos.turn as usizex;
-    let pi = pawn_corr_idx(pos);
-    let weight = (depth.min(10) as i32x + 1) * 3;
-    let target = (diff * CORR_SCALE).clamp(-CORR_ENTRY_LIMIT, CORR_ENTRY_LIMIT);
-    let cur = ctx.pawn_corr[side][pi] as i32x;
-    let next =
-        ((cur * (256 - weight) + target * weight) / 256).clamp(-CORR_ENTRY_LIMIT, CORR_ENTRY_LIMIT);
-    ctx.pawn_corr[side][pi] = next as i16;
 }
 
 /// Skor anti-draw dari perspektif root untuk repetisi dan aturan 50-langkah.
@@ -222,32 +151,24 @@ pub fn check_abort(ctx: &mut SearchCtx) -> boolx {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::position::board::position::Position;
-    use crate::core::position::fen;
     use crate::nn::accum::FinnyTable;
     use crate::nn::model::LyModel;
     use crate::search::negamax::path::Path;
     use crate::search::table::Table;
     use crate::search::types::SearchStats;
 
-    fn make_ctx(time_limit_ms: u64x) -> SearchCtx<'static> {
-        let mut pos = Position::new();
-        fen::parse(
-            &mut pos,
-            b"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-        );
-        let _ = pos;
-        let table = Box::leak(Box::new(Table::with_buckets(4096)));
-        let stats = Box::leak(Box::new(SearchStats::new()));
-        let path = Box::leak(Box::new(Path::new()));
-        let model = Box::leak(Box::new(LyModel::empty()));
-        let finny = Box::leak(Box::new(FinnyTable::new()));
-        SearchCtx {
-            table,
-            stats,
-            path,
-            model,
-            finny,
+    fn run_with_ctx(time_limit_ms: u64x, f: impl FnOnce(&mut SearchCtx<'_>)) {
+        let table = Table::with_buckets(4096);
+        let mut stats = SearchStats::new();
+        let mut path = Path::new();
+        let model = LyModel::empty();
+        let mut finny = FinnyTable::new();
+        let mut ctx = SearchCtx {
+            table: &table,
+            stats: &mut stats,
+            path: &mut path,
+            model: &model,
+            finny: &mut finny,
             nodes_max: 0,
             time_start: Instant::now(),
             time_limit_ms,
@@ -262,23 +183,26 @@ mod tests {
             eval_stack: [0; 128],
             prev_ch_stack: [u16::MAX; 128],
             pawn_corr: Box::new([[0; 4096]; 2]),
-        }
+        };
+        f(&mut ctx);
     }
 
     #[test]
     fn check_abort_stops_on_time_limit() {
-        let mut ctx = make_ctx(1);
-        while ctx.time_start.elapsed().as_millis() < 1 {
-            std::hint::spin_loop();
-        }
-        assert!(check_abort(&mut ctx));
-        assert!(ctx.stopped);
+        run_with_ctx(1, |ctx| {
+            while ctx.time_start.elapsed().as_millis() < 1 {
+                std::hint::spin_loop();
+            }
+            assert!(check_abort(ctx));
+            assert!(ctx.stopped);
+        });
     }
 
     #[test]
     fn check_abort_no_time_limit_never_stops_by_time() {
-        let mut ctx = make_ctx(0);
-        assert!(!check_abort(&mut ctx));
-        assert!(!ctx.stopped);
+        run_with_ctx(0, |ctx| {
+            assert!(!check_abort(ctx));
+            assert!(!ctx.stopped);
+        });
     }
 }
