@@ -216,3 +216,39 @@ fn uci_eval_outputs_score() {
         "baris eval harus diawali info string eval :\n{out}"
     );
 }
+
+fn run_uci_session_in(script: &str, cwd: &std::path::Path) -> String {
+    let bin = env!("CARGO_BIN_EXE_lingyun");
+    let mut child = Command::new(bin)
+        .current_dir(cwd)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("gagal menjalankan binary lingyun");
+
+    {
+        let stdin = child.stdin.as_mut().expect("stdin tersedia");
+        stdin
+            .write_all(script.as_bytes())
+            .expect("gagal menulis perintah UCI");
+    }
+
+    let output = child.wait_with_output().expect("gagal menunggu binary");
+    assert!(output.status.success(), "binary lingyun harus keluar 0");
+    String::from_utf8(output.stdout).expect("stdout harus UTF-8 valid")
+}
+
+#[test]
+fn uci_eval_fallback_psqt_when_no_model() {
+    let tmp = std::env::temp_dir().join(format!("lingyun_test_fallback_{}", std::process::id()));
+    let _ = std::fs::create_dir_all(&tmp);
+    let out = run_uci_session_in("uci\nposition startpos\neval\nquit\n", &tmp);
+    let _ = std::fs::remove_dir_all(&tmp);
+    assert!(
+        out.contains("info string eval (PSQT fallback)"),
+        "harus PSQT fallback (auto-load default model gagal):\n{out}"
+    );
+    assert!(out.contains("sharpness 0"), "sharpness harus 0:\n{out}");
+    assert!(out.contains("uncertainty 0"), "uncertainty harus 0:\n{out}");
+}
