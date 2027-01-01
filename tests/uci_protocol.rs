@@ -656,3 +656,24 @@ fn uci_go_depth_zero_runs_until_stop() {
         "go depth 0 tidak boleh berhenti sendiri ({elapsed_ms} ms):\n{out}"
     );
 }
+
+#[test]
+fn uci_newgame_resets_position() {
+    let out =
+        run_uci_session("uci\nisready\nposition startpos moves e2e4\nd\nucinewgame\nd\nquit\n");
+    let fens: Vec<&str> = out.lines().filter(|l| l.contains("Fen:")).collect();
+    assert_eq!(fens.len(), 2, "harus ada dua baris Fen:\n{out}");
+    assert!(
+        fens[1].contains("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"),
+        "ucinewgame harus reset ke startpos:\n{out}"
+    );
+}
+
+#[test]
+fn uci_setoption_invalid_values_do_not_panic() {
+    let out = run_uci_session(
+        "uci\nisready\nsetoption name Hash value abc\nsetoption name MultiPV value -5\nsetoption name Threads value nope\nsetoption name EvalFile value /no/such/file.ly1\nisready\nquit\n",
+    );
+    assert!(out.contains("readyok"), "engine harus tetap siap:\n{out}");
+    assert!(!out.contains("panicked"), "tidak boleh panic:\n{out}");
+}
