@@ -2,7 +2,6 @@
 //! History Pruning, Threat-Aware SEE pruning, LMR logaritmik, dan PVS re-search.
 
 use super::ctx::SearchCtx;
-use super::pruning::{finish_node, record_quiet_cutoff};
 use super::tt_stage::StagedState;
 use super::{LMR_TABLE, MATE_MARGIN, NodeInfo, negamax};
 use crate::core::position::board::execution;
@@ -11,9 +10,14 @@ use crate::core::position::board::move_ as mv;
 use crate::core::position::board::position::Position;
 use crate::core::position::movegen::generate;
 use crate::core::types::types::*;
-use crate::search::negamax::see::{
-    cont_hist_idx, pick_next_move, score_all_moves, see_ge, targets_enemy_king_ring,
+use crate::search::negamax::see::{cont_hist_idx, pick_next_move};
+
+mod decide;
+mod order;
+use decide::{
+    finish_after_loop, futility, history_score, lmr_reduction, quiet_cutoff, see_capture_ok,
 };
+use order::{MoveOrder, order_moves};
 
 /// Loop pencarian langkah penuh setelah tahap TT-move.
 #[inline(always)]
@@ -43,39 +47,8 @@ pub(super) fn search_moves(
     // SAFETY: `ply < PLY_MAX` (128 < 130) dan seluruh rekursi di bawah menggunakan `ply + 1`.
     let list = unsafe { &mut *mv::MoveList::ply_slot_mut(info.ply as usizex) };
     generate::generate_pseudo(pos, list);
-    let counter = if info.prev_move != 0 {
-        let (pf, pt) = (mv::move_from(info.prev_move), mv::move_to(info.prev_move));
-        ctx.countermove[pf as usizex][pt as usizex]
-    } else {
-        0
-    };
-    let tt_hint = if tried_tt_move != 0 || info.excluded != 0 {
-        0
-    } else {
-        info.tt_move
-    };
-    let killers = ctx.killer_moves[info.ply as usizex];
+    let MoveOrder { killers, counter } = order_moves(pos, list, &info, ctx, side, tried_tt_move);
     let has_ch = !ctx.cont_hist.is_empty();
-    let cont_row1 = if has_ch && info.prev_ch_idx != u16::MAX {
-        Some(&ctx.cont_hist[info.prev_ch_idx as usizex])
-    } else {
-        None
-    };
-    let cont_row2 = if has_ch && info.prev_ch_idx2 != u16::MAX {
-        Some(&ctx.cont_hist[info.prev_ch_idx2 as usizex])
-    } else {
-        None
-    };
-    score_all_moves(
-        pos,
-        list,
-        tt_hint,
-        killers,
-        counter,
-        &ctx.history[side],
-        cont_row1,
-        cont_row2,
-    );
 
     let (d, lmr_tbl) = (info.depth, &*LMR_TABLE);
     // non-improving nodes prune more aggressively (lower LMP threshold)
@@ -99,30 +72,14 @@ pub(super) fn search_moves(
             && d <= 4
             && best_score > -SCORE_INF + MATE_MARGIN;
 
-        let mut hist_score = ctx.history[side][from_sq as usizex][to_sq as usizex];
-        if has_ch && (moved_piece as usizex) < 12 {
-            let ch = cont_hist_idx(moved_piece as usizex, to_sq as usizex);
-            if info.prev_ch_idx != u16::MAX {
-                hist_score += ctx.cont_hist[info.prev_ch_idx as usizex][ch] as i32x;
-            }
-            if info.prev_ch_idx2 != u16::MAX {
-                hist_score += ctx.cont_hist[info.prev_ch_idx2 as usizex][ch] as i32x;
-            }
-        }
+        let hist_score = history_score(ctx, side, from_sq, to_sq, moved_piece, &info, has_ch);
 
-        let fut = info.static_eval != -SCORE_INF && info.static_eval + 134 * (d as i32x) <= alpha;
+        let fut = futility(&info, d, alpha);
         let prune_quiet_cand =
             can_prune && is_quiet && info.quiet_conf && (legal_moves >= lmp_lim || fut);
 
-        if can_prune && is_cap && !is_promo {
-            let see_lim = if targets_enemy_king_ring(pos, m) {
-                -220
-            } else {
-                -80
-            } * (d as i32x);
-            if !see_ge(pos, m, see_lim) {
-                continue;
-            }
+        if can_prune && is_cap && !is_promo && !see_capture_ok(pos, m, d) {
+            continue;
         }
 
         execution::do_move(pos, m);
@@ -148,22 +105,11 @@ pub(super) fn search_moves(
         let score = if legal_moves == 1 {
             -negamax(pos, d - 1, -beta, -alpha, next_ply, m, ctx)
         } else {
-            let mut red: u32x = 0;
-            if need_lmr && !gives_check && is_quiet {
-                // SAFETY: indeks dijepit ke `0..64`.
-                let base = unsafe {
-                    *lmr_tbl
-                        .get_unchecked((d as usizex).min(63))
-                        .get_unchecked(legal_moves.min(63))
-                };
-                red = base + u32::from(!info.improving) * 3 + u32::from(hist_score < -3000);
-                let close =
-                    info.static_eval != -SCORE_INF && (info.static_eval - alpha).abs() <= 45;
-                if info.is_pv || is_km || close || hist_score > 6000 {
-                    red = red.saturating_sub(1);
-                }
-                red = red.min(d.saturating_sub(2));
-            }
+            let red = if need_lmr && !gives_check && is_quiet {
+                lmr_reduction(lmr_tbl, d, legal_moves, &info, alpha, hist_score, is_km)
+            } else {
+                0
+            };
             let mut sc = -negamax(pos, d - 1 - red, -(alpha + 1), -alpha, next_ply, m, ctx);
             if !ctx.stopped && sc > alpha && red > 0 {
                 sc = -negamax(pos, d - 1, -(alpha + 1), -alpha, next_ply, m, ctx);
@@ -184,18 +130,14 @@ pub(super) fn search_moves(
         alpha = alpha.max(score);
         if alpha >= beta {
             if is_quiet && info.excluded == 0 {
-                let tried = &quiets_tried[..quiets_cnt];
-                record_quiet_cutoff(
+                quiet_cutoff(
                     ctx,
                     side,
-                    info.ply,
-                    info.prev_move,
-                    info.prev_ch_idx,
-                    info.prev_ch_idx2,
+                    info,
                     m,
                     moved_piece,
                     d,
-                    tried,
+                    &quiets_tried[..quiets_cnt],
                 );
             }
             break;
@@ -206,17 +148,14 @@ pub(super) fn search_moves(
         }
     }
 
-    if legal_moves == 0 {
-        return if info.excluded != 0 {
-            alpha_start
-        } else if info.in_check {
-            -mate_in(info.ply as i32x)
-        } else {
-            0
-        };
-    }
-    if info.excluded != 0 {
-        return best_score;
-    }
-    finish_node(pos, info, best_score, best_move, alpha_start, beta, ctx)
+    finish_after_loop(
+        pos,
+        info,
+        best_score,
+        best_move,
+        legal_moves,
+        alpha_start,
+        beta,
+        ctx,
+    )
 }
