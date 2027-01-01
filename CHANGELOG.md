@@ -45,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Lichess bot: challengers with the BOT title are treated as bots so the Elo filter applies
 - `go infinite` ignores any clock fields (no deadline/soft budget), so the search only stops on `stop`/`ponderhit`
 - UCI `position fen ...` with an invalid FEN no longer clears the board; the previous position is kept
+- FEN parser rejects positions without exactly one king per side and pawns on the back ranks
 
 ### Performance
 - Late Move Pruning threshold: non-improving nodes use `3 + d*d` (vs improving `4 + d*d`), cutting quiet moves earlier and reducing depth-10 nodes 779,037 → 689,528
