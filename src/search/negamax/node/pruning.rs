@@ -107,7 +107,7 @@ pub(super) fn record_quiet_cutoff(
     if prev_move != 0 {
         ctx.countermove[mv::move_from(prev_move) as usizex][mv::move_to(prev_move) as usizex] = m;
     }
-    let bonus = ((depth as i32x) * (depth as i32x) * 32).min(4096);
+    let bonus = ((depth as i32x) * (depth as i32x) * 64).min(4096);
     let m_from = mv::move_from(m) as usizex;
     let m_to = mv::move_to(m) as usizex;
     update_history(&mut ctx.history[side][m_from][m_to], bonus);
