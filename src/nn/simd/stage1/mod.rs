@@ -135,3 +135,62 @@ pub fn screlu_vnni_dot1(ak: &[i16x; 512], w0: &[i16x; 512]) -> i32x {
     }
     s0
 }
+
+#[cfg(all(test, target_arch = "x86_64"))]
+mod tests {
+    use super::*;
+
+    fn bufs(seed: u64) -> ([i16x; 512], [i16x; 512]) {
+        let mut s = seed;
+        let mut a = [0i16; 512];
+        let mut w = [0i16; 512];
+        for i in 0..512 {
+            s = s
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            a[i] = ((((s >> 33) as i32) % 601) - 300) as i16;
+
+            s = s
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            w[i] = ((((s >> 40) as i32) % 601) - 300) as i16;
+        }
+        for (i, v) in [0i16, -1, 1, 255, 256, 257, 1000, -30000, 30000]
+            .iter()
+            .enumerate()
+        {
+            a[i] = *v;
+        }
+        (a, w)
+    }
+
+    fn dot(a: &[i16x; 512], w: &[i16x; 512]) -> i32x {
+        let mut s = 0i32;
+        for i in 0..512 {
+            s += (a[i] as i32) * (w[i] as i32);
+        }
+        s
+    }
+
+    fn screlu(a: &[i16x; 512], w: &[i16x; 512], qmax: i32, shift: u32) -> i32x {
+        let mut s = 0i32;
+        for i in 0..512 {
+            let c = (a[i] as i32).clamp(0, qmax);
+            s += ((c * c) >> shift) * (w[i] as i32);
+        }
+        s
+    }
+
+    #[test]
+    fn dispatch_matches_scalar_reference() {
+        let (a, w) = bufs(1);
+        let (b, w2) = bufs(2);
+        assert_eq!(stage1_dot1(&a, &w), dot(&a, &w));
+        assert_eq!(screlu_dot1(&a, &w), screlu(&a, &w, 256, 8));
+        assert_eq!(screlu_vnni_dot1(&a, &w), screlu(&a, &w, 255, 9));
+        assert_eq!(
+            stage1_dot3(&a, &w, &w2, &b),
+            (dot(&a, &w), dot(&a, &w2), dot(&a, &b))
+        );
+    }
+}
