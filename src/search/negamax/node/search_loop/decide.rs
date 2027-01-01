@@ -3,7 +3,8 @@
 
 use super::super::NodeInfo;
 use super::super::ctx::SearchCtx;
-use super::super::pruning::{finish_node, record_quiet_cutoff};
+use super::super::pruning::finish_node;
+use super::super::quiet_cutoff::record_quiet_cutoff;
 use crate::core::position::board::position::Position;
 use crate::core::types::types::*;
 use crate::search::negamax::see::{cont_hist_idx, see_ge, targets_enemy_king_ring};

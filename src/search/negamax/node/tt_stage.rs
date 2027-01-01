@@ -3,7 +3,7 @@
 
 use super::ctx::{SearchCtx, update_correction};
 pub(super) use super::ctx::{StagedState, StagedTtOutcome};
-use super::pruning::record_quiet_cutoff;
+use super::quiet_cutoff::record_quiet_cutoff;
 use super::{MATE_MARGIN, NodeInfo, negamax, search_excluded};
 use crate::core::position::board::execution;
 use crate::core::position::board::execution::apply::is_in_check;

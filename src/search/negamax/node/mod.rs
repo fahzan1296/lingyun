@@ -5,6 +5,7 @@
 mod ctx;
 mod pruning;
 mod pvs;
+mod quiet_cutoff;
 mod search_loop;
 mod tt_stage;
 
