@@ -37,7 +37,7 @@
 - Primary: GitHub Releases (attach `lingyun-model.ly1`)
 - Mirror: Hugging Face Hub (model card + file)
 - README should link to model download
-- `LINGYUN_MODEL` env var or `models/lingyun-1.ly1` path
+- `LINGYUN_MODEL` env var or `models/lingyun-model.ly1` path
 
 ## 4. Community Distribution (Drafts Ready)
 

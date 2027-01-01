@@ -12,7 +12,7 @@ use lingyun::core::types::types::SCORE_INF;
 use lingyun::nn::accum::FinnyTable;
 use lingyun::nn::model::LyModel;
 use lingyun::search::negamax::node::MATE_MARGIN;
-use lingyun::search::negamax::search_with_eval;
+use lingyun::search::negamax::{search_with_eval, search_with_eval_ex};
 use lingyun::search::table::Table;
 use lingyun::search::types::{SearchLimits, SearchResult, SearchStats};
 
@@ -43,6 +43,62 @@ fn format_move(m: u16) -> String {
     std::str::from_utf8(&buf[..len])
         .unwrap_or("0000")
         .to_string()
+}
+fn score_str(score: i32) -> String {
+    if score.abs() > SCORE_INF - MATE_MARGIN {
+        let moves = (SCORE_INF - score.abs() + 1) / 2;
+        format!("mate {}", if score < 0 { -moves } else { moves })
+    } else {
+        format!("cp {}", score)
+    }
+}
+
+fn pv_text(result: &SearchResult) -> String {
+    let best_text = format_move(result.best_move);
+    let parts: Vec<String> = result.pv[..result.pv_len]
+        .iter()
+        .copied()
+        .filter(|&m| m != 0 && m != FLAG_NONE)
+        .map(format_move)
+        .collect();
+    if parts.is_empty() {
+        best_text
+    } else {
+        parts.join(" ")
+    }
+}
+
+fn print_info(
+    result: &SearchResult,
+    elapsed_ms: u64,
+    multipv: Option<usize>,
+    print_line: fn(&str),
+) {
+    let ms = elapsed_ms.max(1);
+    let nps = result.nodes.saturating_mul(1000) / ms;
+    let mp = multipv.map(|m| format!("multipv {m} ")).unwrap_or_default();
+    print_line(&format!(
+        "info depth {} score {} nodes {} time {} nps {} {mp}pv {}",
+        result.depth.max(1),
+        score_str(result.score),
+        result.nodes,
+        ms,
+        nps,
+        pv_text(result)
+    ));
+}
+
+fn resolve_best(pos: &mut Position, result: &SearchResult) -> u16 {
+    if result.best_move != FLAG_NONE && result.best_move != 0 {
+        return result.best_move;
+    }
+    let mut list = MoveList::new();
+    generate_legal(pos, &mut list);
+    if list.count == 0 {
+        FLAG_NONE
+    } else {
+        list.moves[0]
+    }
 }
 
 fn run_smp(
@@ -92,18 +148,75 @@ fn run_smp(
     best_res
 }
 
-/// Jalankan pencarian single-core atau multi-core Lazy SMP dengan TT lockless bersama
-/// dan cetak UCI `info` + `bestmove`.
+/// Jalankan pencarian single-core, Lazy SMP, atau MultiPV (Threads=1) lalu cetak
+/// UCI `info` + `bestmove`.
 pub fn run_search(
     pos: &mut Position,
     table: Arc<Table>,
     models: Arc<RwLock<ModelStore>>,
     limits: &SearchLimits,
     threads: usize,
+    multipv: usize,
     print_line: fn(&str),
 ) {
     let start = Instant::now();
     let threads = threads.clamp(1, 64);
+    let multipv = multipv.clamp(1, 500);
+    let can_multi = threads == 1
+        && multipv > 1
+        && !limits.infinite
+        && (limits.depth_max > 0 || limits.move_time_ms > 0 || limits.nodes_max > 0);
+
+    if can_multi {
+        // Setiap PV mendapat anggaran waktu terbagi; mode kedalaman tetap mencari
+        // sampai kedalaman penuh per PV (biaya N x, eksplisit).
+        let per_pv_time = if limits.move_time_ms > 0 {
+            limits.move_time_ms / multipv as u64
+        } else {
+            0
+        };
+        let mut pv_limits = *limits;
+        pv_limits.move_time_ms = per_pv_time;
+
+        let mut excluded: Vec<u16> = Vec::with_capacity(multipv);
+        let mut results: Vec<SearchResult> = Vec::with_capacity(multipv);
+        let m_guard = models.read().unwrap_or_else(|e| e.into_inner());
+        for _ in 0..multipv {
+            table.clear();
+            let mut stats = SearchStats::new();
+            let mut finny = Box::new(FinnyTable::new());
+            let res = search_with_eval_ex(
+                pos,
+                &pv_limits,
+                search_stopped,
+                &table,
+                &mut stats,
+                &m_guard.ly,
+                &mut finny,
+                &excluded,
+            );
+            if res.best_move == 0 || res.best_move == FLAG_NONE {
+                break;
+            }
+            excluded.push(res.best_move);
+            results.push(res);
+        }
+
+        let elapsed = start.elapsed().as_millis() as u64;
+        if results.is_empty() {
+            let res = run_single(pos, &table, &m_guard.ly, limits);
+            print_info(&res, elapsed, None, print_line);
+            let best = resolve_best(pos, &res);
+            print_line(&format!("bestmove {}", format_move(best)));
+            return;
+        }
+        for (k, res) in results.iter().enumerate() {
+            print_info(res, elapsed, Some(k + 1), print_line);
+        }
+        let best = resolve_best(pos, &results[0]);
+        print_line(&format!("bestmove {}", format_move(best)));
+        return;
+    }
 
     let mut result = if threads == 1 {
         SMP_DONE.store(false, Ordering::Relaxed);
@@ -114,42 +227,7 @@ pub fn run_search(
     };
 
     result.elapsed_ms = start.elapsed().as_millis() as u64;
-    let best = if result.best_move == FLAG_NONE || result.best_move == 0 {
-        let mut list = MoveList::new();
-        generate_legal(pos, &mut list);
-        if list.count == 0 {
-            print_line("bestmove 0000");
-            return;
-        }
-        list.moves[0]
-    } else {
-        result.best_move
-    };
-
-    let best_text = format_move(best);
-    let pv_parts: Vec<String> = result.pv[..result.pv_len]
-        .iter()
-        .copied()
-        .filter(|&m| m != 0 && m != FLAG_NONE)
-        .map(format_move)
-        .collect();
-    let pv_text = if pv_parts.is_empty() {
-        best_text.clone()
-    } else {
-        pv_parts.join(" ")
-    };
-
-    let ms = result.elapsed_ms.max(1);
-    let nps = result.nodes.saturating_mul(1000) / ms;
-    let score_str = if result.score.abs() > SCORE_INF - MATE_MARGIN {
-        let moves = (SCORE_INF - result.score.abs() + 1) / 2;
-        format!("mate {}", if result.score < 0 { -moves } else { moves })
-    } else {
-        format!("cp {}", result.score)
-    };
-    let (d, n) = (result.depth.max(1), result.nodes);
-    print_line(&format!(
-        "info depth {d} score {score_str} nodes {n} time {ms} nps {nps} pv {pv_text}"
-    ));
-    print_line(&format!("bestmove {best_text}"));
+    print_info(&result, result.elapsed_ms, None, print_line);
+    let best = resolve_best(pos, &result);
+    print_line(&format!("bestmove {}", format_move(best)));
 }

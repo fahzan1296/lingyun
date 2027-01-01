@@ -9,6 +9,6 @@ services:
     volumes:
       - ./models:/models:ro
     environment:
-      - LINGYUN_MODEL=/models/lingyun-1.ly1
+      - LINGYUN_MODEL=/models/lingyun-model.ly1
     # For UCI interaction
     command: []

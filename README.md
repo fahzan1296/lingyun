@@ -79,7 +79,7 @@ The built binary is at `target/release/lingyun`.
 The model file `lingyun-model.ly1` (~36.03 MiB, HM16-H1536-PW-OB8 stable format) is distributed separately:
 
 1. Download from [GitHub Releases][release-url] or [Hugging Face][hf-url]
-2. Place at `models/lingyun-1.ly1`, or
+2. Place at `models/lingyun-model.ly1`, or
 3. Set `LINGYUN_MODEL=/path/to/lingyun-model.ly1`
 
 Without a model, the engine falls back to PSQT-only evaluation.
@@ -107,13 +107,19 @@ cargo run --release -- bench
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `Hash` | spin | 16 | Transposition table size (MB) |
-| `Ponder` | check | false | Enable pondering |
-| `MultiPV` | spin | 1 | Number of best variations |
-| `UCI_ShowWDL` | check | false | Show WDL |
-| `Contempt` | spin | 0 | Draw penalty |
-| `MoveOverhead` | spin | 0 | Per-move overhead (ms) |
-| `BookFile` | string | "" | Opening book path |
+| `Threads` | spin | 1 | Worker threads (MultiPV only supported with 1) |
+| `Ponder` | check | false | Enable pondering (not implemented yet) |
+| `MultiPV` | spin | 1 | Number of best variations (Threads=1) |
+| `UCI_ShowWDL` | check | false | Show WDL (not implemented yet) |
+| `Contempt` | spin | 24 | Draw penalty |
+| `MoveOverhead` | spin | 20 | Per-move overhead (ms) |
+| `MaxMoveTimeMs` | spin | 20000 | Hard cap per move (ms) |
+| `BookFile` | string | "" | Opening book path (not implemented yet) |
 | `ModelFile` | string | "" | Model `.ly1` path |
+| `EvalFile` | string | `models/lingyun-model.ly1` | Model path (same as ModelFile) |
+
+> `MultiPV` is supported with `Threads=1` and may take N× time. `Ponder`,
+> `UCI_ShowWDL`, and `BookFile` are accepted but not yet applied.
 
 ### Example Session
 

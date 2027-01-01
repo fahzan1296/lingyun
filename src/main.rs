@@ -19,9 +19,18 @@ fn load_default_model(engine: &Engine) {
     {
         return;
     }
-    if let Ok(bytes) = std::fs::read("models/lingyun-1.ly1")
-        && engine.load_model(&bytes)
-    {}
+    for path in [
+        "models/lingyun-model.ly1",
+        "models/lingyun-1.ly1",
+        "lingyun-model.ly1",
+        "lingyun-1.ly1",
+    ] {
+        if let Ok(bytes) = std::fs::read(path)
+            && engine.load_model(&bytes)
+        {
+            return;
+        }
+    }
 }
 
 fn main() {

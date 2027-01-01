@@ -7,4 +7,4 @@ pub mod quiescence;
 mod root;
 pub mod see;
 
-pub use root::{search, search_with_eval};
+pub use root::{search, search_with_eval, search_with_eval_ex};

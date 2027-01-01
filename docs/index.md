@@ -34,7 +34,7 @@ title: Lingyun
 | **Danger-Damped PSQT** | Archival design concept; not in the single-pass HM16 execution path |
 | **Self-Correction** | Lingyun Reflex Loop + real-time adaptation |
 | **SIMD Optimized** | AVX-512, AVX2, NEON, and scalar fallback |
-| **UCI Protocol** | Full UCI support with options, bench, and pondering |
+| **UCI Protocol** | UCI support with options, bench, and MultiPV (Threads=1); pondering is not implemented |
 | **Lichess Bot** | Play against Lingyun on Lichess |
 
 ---
@@ -81,7 +81,7 @@ cargo run --release -- bench
 The model file `lingyun-model.ly1` (~36 MiB) is distributed separately:
 
 1. Download from [GitHub Releases](https://github.com/fahzan1296/lingyun/releases) or [Hugging Face](https://huggingface.co/fahzan1296/lingyun)
-2. Place at `models/lingyun-1.ly1`, or
+2. Place at `models/lingyun-model.ly1`, or
 3. Set `LINGYUN_MODEL=/path/to/lingyun-model.ly1`
 
 Without a model, the engine runs in UCI mode without NNUE evaluation.
@@ -99,13 +99,19 @@ Challenge Lingyun on Lichess: **[@LingyunChess](https://lichess.org/@/LingyunChe
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `Hash` | spin | 16 | Transposition table size (MB) |
-| `Ponder` | check | false | Enable pondering |
-| `MultiPV` | spin | 1 | Number of best variations |
-| `UCI_ShowWDL` | check | false | Show WDL |
-| `Contempt` | spin | 0 | Draw penalty |
-| `MoveOverhead` | spin | 0 | Per-move overhead (ms) |
-| `BookFile` | string | "" | Opening book path |
+| `Threads` | spin | 1 | Worker threads (MultiPV only supported with 1) |
+| `Ponder` | check | false | Enable pondering (not implemented yet) |
+| `MultiPV` | spin | 1 | Number of best variations (Threads=1) |
+| `UCI_ShowWDL` | check | false | Show WDL (not implemented yet) |
+| `Contempt` | spin | 24 | Draw penalty |
+| `MoveOverhead` | spin | 20 | Per-move overhead (ms) |
+| `MaxMoveTimeMs` | spin | 20000 | Hard cap per move (ms) |
+| `BookFile` | string | "" | Opening book path (not implemented yet) |
 | `ModelFile` | string | "" | Model `.ly1` path |
+| `EvalFile` | string | `models/lingyun-model.ly1` | Model path (same as ModelFile) |
+
+> `MultiPV` is supported with `Threads=1` and may take N× time. `Ponder`,
+> `UCI_ShowWDL`, and `BookFile` are accepted but not yet applied.
 
 ### Example Session
 

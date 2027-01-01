@@ -88,7 +88,7 @@ permalink: /model/
 The engine searches for the model in this order:
 
 1. Env `LINGYUN_MODEL` (explicit path)
-2. `models/lingyun-1.ly1` (default)
+2. `models/lingyun-model.ly1` (default)
 
 Without a model, the engine runs without NNUE evaluation.
 

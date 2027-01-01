@@ -1,6 +1,6 @@
 //! Pengujian integrasi sesi UCI end-to-end terhadap binary `lingyun`.
 
-use std::io::Write;
+use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 
 fn run_uci_session(script: &str) -> String {
@@ -23,6 +23,42 @@ fn run_uci_session(script: &str) -> String {
     assert!(output.status.success(), "binary lingyun harus keluar 0");
     String::from_utf8(output.stdout).expect("stdout harus UTF-8 valid")
 }
+fn run_uci_until_bestmove(script_prefix: &str) -> String {
+    let bin = env!("CARGO_BIN_EXE_lingyun");
+    let mut child = Command::new(bin)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("gagal menjalankan binary lingyun");
+
+    {
+        let stdin = child.stdin.as_mut().expect("stdin tersedia");
+        stdin
+            .write_all(script_prefix.as_bytes())
+            .expect("gagal menulis perintah UCI");
+        stdin.flush().expect("gagal flush stdin");
+    }
+
+    let stdout = child.stdout.take().expect("stdout tersedia");
+    let mut reader = BufReader::new(stdout);
+    let mut out = String::new();
+    let mut line = String::new();
+    while reader.read_line(&mut line).expect("gagal membaca stdout") > 0 {
+        out.push_str(&line);
+        if line.contains("bestmove") {
+            break;
+        }
+        line.clear();
+    }
+
+    if let Some(stdin) = child.stdin.as_mut() {
+        let _ = stdin.write_all(b"quit\n");
+        let _ = stdin.flush();
+    }
+    let _ = child.wait();
+    out
+}
 
 #[test]
 fn uci_handshake_options_and_readyok() {
@@ -41,14 +77,81 @@ fn uci_handshake_options_and_readyok() {
 #[test]
 fn uci_perft_and_go_depth() {
     let out = run_uci_session(
-        "uci\nsetoption name Hash value 8\nsetoption name Threads value 2\nposition startpos\nperft 2\ngo depth 3\nisready\nquit\n",
+        "uci\nsetoption name Hash value 8\nsetoption name Threads value 2\nposition startpos\nperft 2\nquit\n",
     );
     assert!(out.contains("perft 2: 400"), "perft 2 harus 400:\n{out}");
+
+    let out = run_uci_until_bestmove("uci\nisready\nposition startpos\ngo depth 4\n");
+    let info = out
+        .lines()
+        .rev()
+        .find(|line| line.starts_with("info depth 4 "))
+        .unwrap_or_else(|| panic!("tidak ada info depth 4:\n{out}"));
     assert!(
-        out.contains("info depth "),
-        "harus mencetak info depth:\n{out}"
+        !info.contains(" nodes 0"),
+        "pencarian depth 4 harus menelusuri node > 0:\n{info}"
     );
+    let nodes = info
+        .split(" nodes ")
+        .nth(1)
+        .and_then(|rest| rest.split(' ').next())
+        .and_then(|n| n.parse::<u64>().ok())
+        .unwrap_or_else(|| panic!("info tidak berisi nodes valid:\n{info}"));
+    assert!(nodes > 0, "nodes harus > 0:\n{info}");
     assert!(out.contains("bestmove "), "harus mencetak bestmove:\n{out}");
+}
+
+#[test]
+fn uci_options_and_ponderhit() {
+    let out = run_uci_session(
+        "uci\nsetoption name MultiPV value 3\nsetoption name UCI_ShowWDL value true\nsetoption name BookFile value /tmp/book.bin\nsetoption name Ponder value true\nisready\nquit\n",
+    );
+    assert!(out.contains("uciok"), "handshake harus uciok:\n{out}");
+    assert!(out.contains("readyok"), "isready harus readyok:\n{out}");
+    for opt in [
+        "option name MultiPV type spin",
+        "option name UCI_ShowWDL type check",
+        "option name BookFile type string",
+        "option name Ponder type check",
+    ] {
+        assert!(out.contains(opt), "opsi {opt} harus diumumkan:\n{out}");
+    }
+
+    let out = run_uci_until_bestmove(
+        "uci\nisready\nsetoption name MultiPV value 3\nsetoption name UCI_ShowWDL value true\nsetoption name BookFile value /tmp/book.bin\nsetoption name Ponder value true\nposition startpos\ngo movetime 200\nponderhit\n",
+    );
+    assert!(
+        out.contains("bestmove "),
+        "ponderhit tidak boleh menghentikan pencarian:\n{out}"
+    );
+}
+#[test]
+fn uci_multipv_reports_variations() {
+    let out = run_uci_until_bestmove(
+        "uci\nisready\nsetoption name MultiPV value 3\nposition startpos\ngo depth 4\n",
+    );
+    for n in 1..=3 {
+        assert!(
+            out.lines()
+                .any(|line| line.contains(&format!("multipv {n} "))),
+            "MultiPV harus melaporkan variasi {n}:\n{out}"
+        );
+    }
+    let bestmove = out
+        .lines()
+        .find_map(|line| line.strip_prefix("bestmove "))
+        .unwrap_or("");
+    assert!(!bestmove.is_empty(), "bestmove harus ada:\n{out}");
+    let first_pv = out
+        .lines()
+        .find(|line| line.contains("multipv 1 "))
+        .and_then(|line| line.split(" pv ").nth(1))
+        .and_then(|pv| pv.split_whitespace().next())
+        .unwrap_or("");
+    assert_eq!(
+        bestmove, first_pv,
+        "bestmove harus sama dengan PV pertama:\n{out}"
+    );
 }
 
 #[test]
@@ -56,4 +159,40 @@ fn uci_eval_and_display_commands() {
     let out = run_uci_session("position startpos moves e2e4 e7e5\nd\neval\nquit\n");
     assert!(out.contains("Fen: rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq"));
     assert!(out.contains("info string eval ("));
+}
+#[test]
+fn uci_setoption_evalfile_missing_file() {
+    let out = run_uci_session(
+        "uci\nsetoption name EvalFile value /tmp/lingyun_test_missing.ly1\nisready\nquit\n",
+    );
+    assert!(
+        out.contains("EvalFile error: /tmp/lingyun_test_missing.ly1"),
+        "file yang tidak ada harus melaporkan EvalFile error:\n{out}"
+    );
+}
+
+#[test]
+fn uci_setoption_evalfile_invalid_file() {
+    std::fs::write("/tmp/lingyun_test_bad.ly1", b"not-a-ly1-model").expect("tulis berkas uji");
+    let out = run_uci_session(
+        "uci\nsetoption name EvalFile value /tmp/lingyun_test_bad.ly1\nisready\nquit\n",
+    );
+    assert!(
+        out.contains("EvalFile invalid: /tmp/lingyun_test_bad.ly1"),
+        "berkas tidak valid harus melaporkan EvalFile invalid:\n{out}"
+    );
+    let _ = std::fs::remove_file("/tmp/lingyun_test_bad.ly1");
+}
+
+#[test]
+fn uci_eval_fallback_psqt_when_no_model() {
+    let out = run_uci_session("position startpos\neval\nquit\n");
+    assert!(
+        out.contains("info string eval ("),
+        "eval harus tetap mencetak walaupun tanpa model:\n{out}"
+    );
+    assert!(
+        out.contains("sharpness 0") && out.contains("uncertainty 0"),
+        "fallback PSQT harus sharpness/uncertainty nol:\n{out}"
+    );
 }

@@ -15,8 +15,7 @@ use crate::search::negamax::see::{CONT_HIST_DIM, cont_hist_idx, update_history};
 use crate::search::ordering as ord;
 use crate::search::table::Table;
 use crate::search::types::{SearchLimits, SearchResult, SearchStats};
-
-/// Driver iterative deepening yang menghormati depth, node, stop, TT lockless, dan LY-Net v1.
+/// Driver iterative deepening standar tanpa pengecualian langkah root.
 pub fn search_with_eval(
     pos: &mut Position,
     limits: &SearchLimits,
@@ -25,6 +24,23 @@ pub fn search_with_eval(
     stats: &mut SearchStats,
     model: &LyModel,
     finny: &mut FinnyTable,
+) -> SearchResult {
+    search_with_eval_ex(pos, limits, stop, table, stats, model, finny, &[])
+}
+
+#[allow(clippy::too_many_arguments)]
+/// Seperti `search_with_eval`, tetapi mengecualikan langkah-langkah root yang diberikan
+/// (untuk MultiPV). Tabel harus dibersihkan oleh pemanggil sebelum setiap pemanggilan
+/// agar skor tidak terkontaminasi entri dari variasi sebelumnya.
+pub fn search_with_eval_ex(
+    pos: &mut Position,
+    limits: &SearchLimits,
+    stop: fn() -> bool,
+    table: &Table,
+    stats: &mut SearchStats,
+    model: &LyModel,
+    finny: &mut FinnyTable,
+    excluded: &[u16],
 ) -> SearchResult {
     let mut result = SearchResult::new();
     table.next_generation();
@@ -36,6 +52,24 @@ pub fn search_with_eval(
         return result;
     }
     ord::score_and_sort(pos, &mut list);
+
+    // Pengecualian langkah root (MultiPV).
+    {
+        let mut kept = 0;
+        for i in 0..list.count {
+            if !excluded.contains(&list.moves[i]) {
+                if kept != i {
+                    list.moves[kept] = list.moves[i];
+                }
+                kept += 1;
+            }
+        }
+        list.count = kept;
+    }
+    if list.count == 0 {
+        return result;
+    }
+
     result.best_move = list.moves[0];
     result.pv[0] = list.moves[0];
     result.pv_len = 1;

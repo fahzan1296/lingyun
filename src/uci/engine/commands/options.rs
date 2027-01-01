@@ -19,9 +19,9 @@ pub(super) fn handle_uci_id() {
     print_line("id author Fahzan Dewantara");
     print_line(&format!("info string simd {}", simd_backend_name()));
     print_line("option name Hash type spin default 16 min 1 max 2048");
+    print_line("option name EvalFile type string default models/lingyun-model.ly1");
     print_line("option name Clear Hash type button");
     print_line("option name Threads type spin default 1 min 1 max 64");
-    print_line("option name EvalFile type string default models/lingyun-1.ly1");
     print_line("option name MoveOverhead type spin default 20 min 0 max 5000");
     print_line("option name MaxMoveTimeMs type spin default 20000 min 0 max 300000");
     print_line("option name Contempt type spin default 24 min -100 max 100");
@@ -29,6 +29,7 @@ pub(super) fn handle_uci_id() {
     print_line("option name MultiPV type spin default 1 min 1 max 500");
     print_line("option name UCI_ShowWDL type check default false");
     print_line("option name BookFile type string default \"\"");
+    print_line("option name ModelFile type string default \"\"");
     print_line("uciok");
 }
 
@@ -92,12 +93,15 @@ pub(super) fn handle_go(
         contempt: engine.contempt.load(Ordering::Relaxed),
     };
     let threads = engine.threads.load(Ordering::Relaxed);
+    let multipv = engine.multipv.load(Ordering::Relaxed);
     let pos = engine.pos.clone();
     let table = engine.shared_table();
     let models = engine.models.clone();
     let handle = std::thread::spawn(move || {
         let mut pos = pos.lock().unwrap_or_else(|e| e.into_inner());
-        run_search(&mut pos, table, models, &limits, threads, print_line);
+        run_search(
+            &mut pos, table, models, &limits, threads, multipv, print_line,
+        );
     });
     let mut guard = engine
         .search_handle

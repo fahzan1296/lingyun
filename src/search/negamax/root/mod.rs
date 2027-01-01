@@ -4,7 +4,7 @@ mod iterate;
 #[cfg(test)]
 mod tests;
 
-pub use iterate::search_with_eval;
+pub use iterate::{search_with_eval, search_with_eval_ex};
 
 use crate::core::position::board::execution;
 use crate::core::position::board::move_ as mv;

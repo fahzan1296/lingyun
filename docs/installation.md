@@ -45,7 +45,7 @@ The built binary is at `target/release/lingyun`.
 The model file `lingyun-model.ly1` (~36 MiB) is distributed separately:
 
 1. Download from [GitHub Releases](https://github.com/fahzan1296/lingyun/releases) or [Hugging Face](https://huggingface.co/fahzan1296/lingyun)
-2. Place at `models/lingyun-1.ly1`, or
+2. Place at `models/lingyun-model.ly1`, or
 3. Set `LINGYUN_MODEL=/path/to/lingyun-model.ly1`
 
 Without a model, the engine runs in UCI mode without NNUE evaluation.

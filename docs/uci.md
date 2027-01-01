@@ -31,7 +31,7 @@ cargo run --release --
 | `position startpos\|fen ... [moves ...]` | Set board position |
 | `go [wtime btime winc binc movestogo movetime depth nodes infinite ...]` | Start search |
 | `stop` | Stop search |
-| `ponderhit` | Ponder hit |
+| `ponderhit` | Clears stop flag; no true pondering search |
 | `setoption name <value> value <value>` | Set engine option |
 | `d` | Display board |
 | `eval` | Evaluate current position |
@@ -43,13 +43,19 @@ cargo run --release --
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `Hash` | spin | 16 | Transposition table size (MB) |
-| `Ponder` | check | false | Enable pondering |
-| `MultiPV` | spin | 1 | Number of best variations |
-| `UCI_ShowWDL` | check | false | Show WDL |
-| `Contempt` | spin | 0 | Draw penalty |
-| `MoveOverhead` | spin | 0 | Per-move overhead (ms) |
-| `BookFile` | string | "" | Opening book path |
+| `Threads` | spin | 1 | Worker threads (MultiPV only supported with 1) |
+| `Ponder` | check | false | Enable pondering (not implemented yet) |
+| `MultiPV` | spin | 1 | Number of best variations (Threads=1) |
+| `UCI_ShowWDL` | check | false | Show WDL (not implemented yet) |
+| `Contempt` | spin | 24 | Draw penalty |
+| `MoveOverhead` | spin | 20 | Per-move overhead (ms) |
+| `MaxMoveTimeMs` | spin | 20000 | Hard cap per move (ms) |
+| `BookFile` | string | "" | Opening book path (not implemented yet) |
 | `ModelFile` | string | "" | Model `.ly1` path |
+| `EvalFile` | string | `models/lingyun-model.ly1` | Model path (same as ModelFile) |
+
+> `MultiPV` is supported with `Threads=1` and may take N× time. `Ponder`,
+> `UCI_ShowWDL`, and `BookFile` are accepted but not yet applied.
 
 ## Example Session
 

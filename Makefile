@@ -35,4 +35,4 @@ clean:
 download-model:
 	@mkdir -p models
 	@echo "Download lingyun-model.ly1 from GitHub Releases or Hugging Face"
-	@echo "Place it at models/lingyun-1.ly1"
+	@echo "Place it at models/lingyun-model.ly1"

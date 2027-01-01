@@ -53,7 +53,7 @@ impl Default for BotConfig {
         Self {
             lichess_token: String::new(),
             lichess_base_url: "https://lichess.org".to_string(),
-            model_path: "models/lingyun-1.ly1".to_string(),
+            model_path: "models/lingyun-model.ly1".to_string(),
             watch_model: true,
             max_concurrent_games: 1,
             auto_seek: true,

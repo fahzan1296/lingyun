@@ -24,3 +24,7 @@ fn parse_multiword_setoption_and_diag_commands() {
     assert_eq!(parse_command("eval"), UciCommand::Eval);
     assert_eq!(parse_command("d"), UciCommand::Display);
 }
+#[test]
+fn parse_ponderhit_command() {
+    assert_eq!(parse_command("ponderhit"), UciCommand::PonderHit);
+}
