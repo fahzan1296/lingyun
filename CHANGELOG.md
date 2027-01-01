@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Shipped evaluation is the single-pass HM16-H1536-PW-OB8 stable format; cascade early-exit, FiLM and learned triple-head paths are retired
 - Documentation now separates archived design notes from the implemented HM16 contract
 - CI gates now cover every workspace crate; legacy trainer binaries removed and workspace tests repaired after cascade retirement
+- Time budget: increment share is now consistent (7/10 of increment) whether `movestogo` is supplied or not
 
 ### Deprecated
 - None yet
