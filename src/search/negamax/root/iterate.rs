@@ -2,19 +2,19 @@
 use std::time::Instant;
 
 use super::{extract_pv, phase_decaying_contempt};
-use crate::core::position::board::execution;
 use crate::core::position::board::move_ as mv;
 use crate::core::position::board::position::Position;
 use crate::core::position::movegen::generate;
 use crate::core::types::types::*;
 use crate::nn::accum::FinnyTable;
 use crate::nn::model::LyModel;
-use crate::search::negamax::node::{CORR_SIZE, MATE_MARGIN, SearchCtx, move_to_front, negamax};
+use crate::search::negamax::node::{CORR_SIZE, MATE_MARGIN, SearchCtx, move_to_front};
 use crate::search::negamax::path::{PLY_MAX, Path};
-use crate::search::negamax::see::{CONT_HIST_DIM, cont_hist_idx, update_history};
+use crate::search::negamax::see::CONT_HIST_DIM;
 use crate::search::ordering as ord;
 use crate::search::table::Table;
 use crate::search::types::{SearchLimits, SearchResult, SearchStats};
+mod depth;
 /// Driver iterative deepening standar tanpa pengecualian langkah root.
 pub fn search_with_eval(
     pos: &mut Position,
@@ -121,93 +121,7 @@ pub fn search_with_eval_ex(
             move_to_front(&mut list, result.best_move);
         }
 
-        let mut delta: i32x = 16;
-        let use_asp =
-            depth >= 4 && result.depth + 1 == depth && result.score.abs() < SCORE_INF - MATE_MARGIN;
-        let (mut a_win, mut b_win) = if use_asp {
-            (result.score - delta, result.score + delta)
-        } else {
-            (-SCORE_INF, SCORE_INF)
-        };
-
-        let mut completed = FALSE;
-        loop {
-            let (mut best, mut best_score, mut alpha) = (list.moves[0], -SCORE_INF, a_win);
-            for (i, &m) in list.moves[..list.count].iter().enumerate() {
-                // Batas waktu host wajib berlaku juga pada iterasi pertama agar
-                // posisi taktis padat tidak melewati clock sebelum sempat berhenti.
-                if ctx.stopped || stop() {
-                    ctx.stopped = TRUE;
-                    break;
-                }
-                if !ctx.cont_hist.is_empty() {
-                    let moved_piece = pos.piece_at(mv::move_from(m));
-                    ctx.prev_ch_stack[0] =
-                        cont_hist_idx(moved_piece, mv::move_to(m) as usizex) as u16x;
-                }
-                execution::do_move(pos, m);
-                ctx.table.prefetch(pos.key);
-                ctx.stop = stop;
-                let score = if i == 0 {
-                    -negamax(pos, depth - 1, -b_win, -alpha, 1, m, &mut ctx)
-                } else {
-                    let scout = -negamax(pos, depth - 1, -(alpha + 1), -alpha, 1, m, &mut ctx);
-                    if !ctx.stopped && scout > alpha && scout < b_win {
-                        -negamax(pos, depth - 1, -b_win, -alpha, 1, m, &mut ctx)
-                    } else {
-                        scout
-                    }
-                };
-                execution::undo_move(pos);
-                if ctx.stopped {
-                    break;
-                }
-                if score > best_score {
-                    (best_score, best) = (score, m);
-                }
-                alpha = alpha.max(score);
-                if alpha >= b_win {
-                    update_history(
-                        &mut ctx.history[pos.turn as usizex][mv::move_from(m) as usizex]
-                            [mv::move_to(m) as usizex],
-                        64,
-                    );
-                    break;
-                }
-            }
-            if ctx.stopped {
-                break;
-            }
-            if best_score <= a_win && a_win > -SCORE_INF {
-                b_win = (a_win + b_win) / 2;
-                delta = delta.saturating_add(delta / 2 + 15);
-                a_win = if delta >= 500 {
-                    -SCORE_INF
-                } else {
-                    (best_score - delta).max(-SCORE_INF)
-                };
-                continue;
-            }
-            if best_score >= b_win && b_win < SCORE_INF {
-                delta = delta.saturating_add(delta / 2 + 15);
-                b_win = if delta >= 500 {
-                    SCORE_INF
-                } else {
-                    (best_score + delta).min(SCORE_INF)
-                };
-                move_to_front(&mut list, best);
-                continue;
-            }
-            (result.best_move, result.score, result.depth) = (best, best_score, depth);
-            update_history(
-                &mut ctx.history[pos.turn as usizex][mv::move_from(best) as usizex]
-                    [mv::move_to(best) as usizex],
-                16,
-            );
-
-            completed = TRUE;
-            break;
-        }
+        let completed = depth::run_depth(pos, &mut list, depth, &mut result, stop, &mut ctx);
         if !completed || result.score.abs() > SCORE_INF - MATE_MARGIN {
             break;
         }
