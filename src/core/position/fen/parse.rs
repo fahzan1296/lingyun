@@ -248,13 +248,20 @@ mod tests {
 
     #[test]
     fn render_round_trip_preserves_key() {
-        let fen = b"r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4";
-        let mut a = Position::new();
-        assert!(parse(&mut a, fen));
-        let mut buf = [0u8; 96];
-        let n = crate::core::position::fen::render(&a, &mut buf);
-        let mut b = Position::new();
-        assert!(parse(&mut b, &buf[..n]));
-        assert_eq!(a.key, b.key);
+        let cases: [&[u8]; 3] = [
+            b"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+            b"rnbqkbnr/pppppppp/8/4p3/8/8/PPPPPPPP/RNBQKBNR w KQkq e6 0 1",
+            b"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBN1 w KQkq - 0 1",
+        ];
+        for fen in cases {
+            let mut a = Position::new();
+            assert!(parse(&mut a, fen));
+            let mut buf = [0u8; 96];
+            let n = crate::core::position::fen::render(&a, &mut buf);
+            let mut b = Position::new();
+            assert!(parse(&mut b, &buf[..n]));
+            assert_eq!(a.key, b.key);
+            assert_eq!(a.ep, b.ep);
+        }
     }
 }
