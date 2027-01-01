@@ -677,3 +677,14 @@ fn uci_setoption_invalid_values_do_not_panic() {
     assert!(out.contains("readyok"), "engine harus tetap siap:\n{out}");
     assert!(!out.contains("panicked"), "tidak boleh panic:\n{out}");
 }
+
+#[test]
+fn uci_castling_rights_are_sanitized() {
+    let out = run_uci_session(
+        "uci\nisready\nposition fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBN1 w KQkq - 0 1\nd\nquit\n",
+    );
+    assert!(
+        out.contains("Fen: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBN1 w Qkq - 0 1"),
+        "hak castling tanpa benteng harus dibuang:\n{out}"
+    );
+}
