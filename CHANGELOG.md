@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 - Retired cascade evaluator modules (`f16path`, `stage1`, `stage2`) and unused tactical head fields
+- Dead v0 `.ly1` loader, legacy compact/ext decode stubs, and unused host SIMD dispatcher helpers
 
 ### Fixed
 - Time-control abort granularity: search checks soft time limit every NODE_STOP_INTERVAL nodes (1024→128) and honors move_time_ms at depth boundaries, so search no longer stops at depth 1/nodes 0 before consuming the soft/hard budget
