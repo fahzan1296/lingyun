@@ -61,6 +61,9 @@ pub fn compute_budget(
         };
         let cap = (reserve / 2).saturating_add(inc / 2).max(10);
         let mut hard = base.clamp(10, cap).min(reserve);
+        if ms < 30_000 {
+            hard = hard.min(400);
+        }
         if max_move_time_ms > 0 {
             hard = hard.min(max_move_time_ms);
         }
@@ -111,5 +114,24 @@ mod tests {
         .expect("harus menghasilkan anggaran waktu");
         assert_eq!(b.hard_ms, 2_000);
         assert_eq!(b.soft_ms, 2_000);
+    }
+
+    #[test]
+    fn bullet_time_caps_hard_budget() {
+        let b = compute_budget(
+            sq::COLOR_WHITE,
+            None,
+            Some(15_000),
+            Some(15_000),
+            Some(0),
+            Some(0),
+            None,
+            20,
+            20_000,
+        )
+        .expect("harus menghasilkan anggaran waktu");
+        assert!(b.hard_ms <= 400);
+        assert!(b.soft_ms <= b.hard_ms);
+        assert!(b.soft_ms >= 1);
     }
 }
