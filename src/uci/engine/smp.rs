@@ -37,6 +37,21 @@ fn run_single(
     )
 }
 
+/// Prediksi balasan lawan untuk mode `go ponder`: cari singkat posisi saat ini
+/// (sisi lawan yang giliran) dan kembalikan langkah terbaiknya.
+pub fn predicted_reply(
+    pos: &mut Position,
+    table: &Table,
+    models: &Arc<RwLock<ModelStore>>,
+    depth: u32,
+) -> u16 {
+    let mut limits = SearchLimits::new();
+    limits.depth_max = depth;
+    let m_guard = models.read().unwrap_or_else(|e| e.into_inner());
+    let res = run_single(pos, table, &m_guard.ly, &limits);
+    res.best_move
+}
+
 fn format_move(m: u16) -> String {
     let mut buf = [0u8; 6];
     let len = move_to_uci(m, &mut buf);
