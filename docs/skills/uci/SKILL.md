@@ -45,6 +45,14 @@ description: UCI protocol contract for Lingyun: engine identification, options, 
 - `Hash` (MB), `Threads` (default 1), maybe `Move Overhead` (ms).
 - Unknown option names are ignored.
 
+## Opening book (BookFile)
+
+- `setoption name BookFile value <path>` points at a Polyglot `.bin` book.
+- On `go` the engine probes the book first; a weighted legal book move is
+  returned as `bestmove <move>` without starting the search.
+- Book probing is skipped for `go infinite`; if no entry matches, the engine
+  falls back to a normal search.
+
 ## Testing
 
 - Feed scripted UCI sessions and assert output lines (`uciok`, `readyok`, `bestmove`).

@@ -250,3 +250,36 @@ fn uci_eval_fallback_psqt_when_no_model() {
         "harus PSQT fallback (auto-load default model gagal):\n{out}"
     );
 }
+
+#[test]
+fn uci_bookfile_returns_book_move() {
+    let tmp = std::env::temp_dir().join(format!("lingyun_test_bookfile_{}", std::process::id()));
+    let _ = std::fs::create_dir_all(&tmp);
+    let book = tmp.join("book.bin");
+
+    // Entri Polyglot 16-byte big-endian: key, raw move, weight, learn, padding.
+    let key: u64 = 0x463b96181691fc9c;
+    let raw: u16 = 28 | (12 << 6);
+    let mut bytes = Vec::with_capacity(16);
+    bytes.extend_from_slice(&key.to_be_bytes());
+    bytes.extend_from_slice(&raw.to_be_bytes());
+    bytes.extend_from_slice(&1u16.to_be_bytes());
+    bytes.extend_from_slice(&0u16.to_be_bytes());
+    bytes.extend_from_slice(&0u16.to_be_bytes());
+    assert_eq!(bytes.len(), 16);
+    std::fs::write(&book, &bytes).expect("gagal menulis buku");
+
+    let out = run_uci_session_in(
+        &format!(
+            "uci\nisready\nsetoption name BookFile value {}\nposition startpos\ngo depth 2\n",
+            book.display()
+        ),
+        &tmp,
+    );
+    let _ = std::fs::remove_dir_all(&tmp);
+
+    assert!(
+        out.contains("bestmove e2e4"),
+        "harus memilih gerakan dari buku e2e4:\n{out}"
+    );
+}
