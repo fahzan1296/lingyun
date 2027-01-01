@@ -214,4 +214,35 @@ mod tests {
         ));
         assert_eq!(pos.ep, sq::SQ_NONE);
     }
+
+    #[test]
+    fn castling_kept_when_king_and_rook_present() {
+        let mut pos = Position::new();
+        assert!(parse(
+            &mut pos,
+            b"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+        ));
+        assert_ne!(pos.castling & sq::CASTLE_WK, 0);
+        assert_ne!(pos.castling & sq::CASTLE_WQ, 0);
+        assert_ne!(pos.castling & sq::CASTLE_BK, 0);
+        assert_ne!(pos.castling & sq::CASTLE_BQ, 0);
+    }
+
+    #[test]
+    fn castling_dropped_without_rook() {
+        let mut pos = Position::new();
+        assert!(parse(
+            &mut pos,
+            b"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBN1 w KQkq - 0 1"
+        ));
+        assert_eq!(pos.castling & sq::CASTLE_WK, 0);
+        assert_ne!(pos.castling & sq::CASTLE_WQ, 0);
+    }
+
+    #[test]
+    fn castling_all_dropped_without_pieces() {
+        let mut pos = Position::new();
+        assert!(parse(&mut pos, b"4k3/8/8/8/8/8/8/4K3 w KQkq - 0 1"));
+        assert_eq!(pos.castling, 0);
+    }
 }
