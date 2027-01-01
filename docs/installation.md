@@ -42,7 +42,7 @@ The built binary is at `target/release/lingyun`.
 
 ## Model Setup
 
-The model file `lingyun-model.ly1` (~36 MiB) is distributed separately:
+The model file is distributed separately (not committed to the source repo):
 
 1. Download from [GitHub Releases](https://github.com/fahzan1296/lingyun/releases) or [Hugging Face](https://huggingface.co/fahzan1296/lingyun)
 2. Place at `models/lingyun-model.ly1`, or
@@ -62,4 +62,5 @@ CI provides builds for:
 | macOS Apple Silicon | `aarch64-apple-darwin` |
 | Windows x86_64 | `x86_64-pc-windows-msvc` |
 
-The release workflow publishes archives for these targets when a tag is pushed. The current `lingyun-1` release has no attached binaries; use the one-line installer (source-build fallback) or build locally.
+The release workflow publishes archives and a `SHA256SUMS` file for these targets when a tag is pushed (see `.github/workflows/release.yml`).
+
