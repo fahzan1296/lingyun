@@ -245,4 +245,16 @@ mod tests {
         assert!(parse(&mut pos, b"4k3/8/8/8/8/8/8/4K3 w KQkq - 0 1"));
         assert_eq!(pos.castling, 0);
     }
+
+    #[test]
+    fn render_round_trip_preserves_key() {
+        let fen = b"r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4";
+        let mut a = Position::new();
+        assert!(parse(&mut a, fen));
+        let mut buf = [0u8; 96];
+        let n = crate::core::position::fen::render(&a, &mut buf);
+        let mut b = Position::new();
+        assert!(parse(&mut b, &buf[..n]));
+        assert_eq!(a.key, b.key);
+    }
 }
